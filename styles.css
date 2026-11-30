@@ -467,3 +467,13 @@ a.person:active { background: var(--ink-soft); }
 .admin-form label { font-weight: 600; font-size: 15px; }
 .admin-form input { font: inherit; font-size: 17px; min-height: 48px; padding: 10px 13px; border: 2px solid var(--line); border-radius: var(--radius); }
 .admin-form input:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--ink-soft); }
+
+/* đăng nhập bằng email */
+.auth-tabs { grid-template-columns: 1fr 1fr; margin: 4px 0 0; }
+.auth-tabs button { display: grid; line-height: 1.2; padding: 6px 4px; }
+.auth-tabs .lo { font-size: 12px; font-weight: 500; color: var(--muted); }
+.email-form { text-align: left; }
+.email-form .note { margin: 0; text-align: left; }
+.email-form .linkish { justify-self: center; }
+.or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }

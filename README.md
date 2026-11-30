@@ -20,7 +20,9 @@ Website phải chạy trên địa chỉ **https** thì micro ở Ải 6 mới h
 Lá cờ Lào được vẽ bằng mã, nên không cần file ảnh.
 
 ## Tài khoản (Firebase, dự án "Chi-Thu")
-- Đăng nhập bằng **tài khoản Google**. Lần đầu, người dùng chọn **Học sinh** hoặc **Giáo viên** — mỗi email chỉ chọn được một lần.
+- Đăng nhập bằng **email + mật khẩu** (tab “Đăng ký mới” để tạo tài khoản, có “Quên mật khẩu?”) hoặc nút **Tiếp tục với Google**.
+- **Quản trị viên**: nút 🔒 “Quản trị viên” ở cuối trang đăng nhập, chỉ cần mật khẩu (tài khoản `quantrivien@vietlao.app`; đổi mật khẩu trong Firebase → Authentication → Users).
+- Lần đầu, người dùng chọn **Học sinh** hoặc **Giáo viên** — mỗi email chỉ chọn được một lần.
 - **Học sinh**: viết tên, họ, chọn nhân vật rồi chơi ngay. Mỗi bài làm xong được lưu lên Firestore (tiến độ đi theo tài khoản, đổi máy vẫn còn).
 - **Giáo viên**: viết tên, họ, lời nhắn → chờ **quản trị viên duyệt**. Sau khi được duyệt: xem mọi học sinh, tiến độ 60 bài, từng lần làm bài và câu sai; tải bảng điểm / câu sai ra Excel.
 - **Quản trị viên**: email có tài liệu trong bộ sưu tập `admins` (ID tài liệu = email viết thường). Thêm trong Firebase console → Firestore → `admins` → Add document. Quản trị viên duyệt / từ chối giáo viên, khoá / mở khoá, xoá tài khoản (xoá xong email đó đăng ký lại được).

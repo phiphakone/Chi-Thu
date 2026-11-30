@@ -5,7 +5,9 @@ rules_version = '2';
 //  - Quản trị viên: email có tài liệu trong admins/{email} (tạo trong Firebase console); duyệt, khoá, xoá tài khoản.
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
+    // Google (email đã xác minh) hoặc tài khoản email + mật khẩu
+    function signedIn() { return request.auth != null && request.auth.token.email != null
+      && (request.auth.token.email_verified == true || request.auth.token.firebase.sign_in_provider == 'password'); }
     function email() { return request.auth.token.email.lower(); }
     // tài khoản quản trị đăng nhập bằng mật khẩu (quantrivien@vietlao.app) hoặc email Google đã xác minh
     function adminLogin() { return request.auth != null && request.auth.token.email != null

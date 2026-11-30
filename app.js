@@ -418,9 +418,26 @@
           </ul>
           ${isWebview ? `<p class="warn">${bi("Bạn đang mở trong ứng dụng chat. Hãy bấm ⋮ rồi chọn “Mở bằng trình duyệt” (Chrome/Safari) để đăng nhập.", "ກະລຸນາເປີດດ້ວຍ Chrome ຫຼື Safari ເພື່ອເຂົ້າສູ່ລະບົບ.")}</p>` : ""}
           ${err}
+          <div class="tabs auth-tabs" role="tablist">
+            <button type="button" role="tab" data-mode="in" aria-selected="${authMode === "in"}">Đăng nhập<span class="lo" lang="lo">ເຂົ້າສູ່ລະບົບ</span></button>
+            <button type="button" role="tab" data-mode="up" aria-selected="${authMode === "up"}">Đăng ký mới<span class="lo" lang="lo">ສະໝັກໃໝ່</span></button>
+          </div>
+          <form id="emailAuth" class="admin-form email-form" novalidate>
+            <label for="em">Email</label>
+            <input id="em" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" required>
+            <label for="pw">Mật khẩu <span class="lo" lang="lo">· ລະຫັດຜ່ານ</span></label>
+            <input id="pw" type="password" autocomplete="${authMode === "up" ? "new-password" : "current-password"}" minlength="6" required>
+            ${authMode === "up" ? `<label for="pw2">Nhập lại mật khẩu <span class="lo" lang="lo">· ພິມລະຫັດອີກຄັ້ງ</span></label>
+            <input id="pw2" type="password" autocomplete="new-password" minlength="6" required>
+            <p class="note">Mật khẩu ít nhất 6 ký tự. <span class="lo" lang="lo">ຢ່າງໜ້ອຍ 6 ຕົວ.</span></p>` : ""}
+            <p class="err" id="emErr" role="alert" hidden></p>
+            <button type="submit" class="btn primary" id="emGo">${authMode === "up" ? bi("Tạo tài khoản", "ສ້າງບັນຊີ") : bi("Đăng nhập", "ເຂົ້າສູ່ລະບົບ")}</button>
+            ${authMode === "in" ? `<button type="button" class="linkish" id="forgot">Quên mật khẩu? <span class="lo" lang="lo">· ລືມລະຫັດ?</span></button>` : ""}
+          </form>
+          <div class="or"><span>hoặc <span class="lo" lang="lo">ຫຼື</span></span></div>
           <button type="button" class="btn google" id="signIn">
             <svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.8 6.1C12.3 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.8c4.3-4 6.9-9.9 6.9-17.2z"/><path fill="#FBBC05" d="M10.4 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.9-4.7l-7.8-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.7-4.1-13.6-9.8l-7.8 6.1C6.6 42.6 14.6 48 24 48z"/></svg>
-            <span>Đăng nhập bằng Google <span class="lo" lang="lo">ເຂົ້າສູ່ລະບົບດ້ວຍ Google</span></span>
+            <span>Tiếp tục với Google <span class="lo" lang="lo">ສືບຕໍ່ດ້ວຍ Google</span></span>
           </button>
           <p class="note">Mỗi email dùng cho một vai trò: học sinh hoặc giáo viên. <span class="lo" lang="lo">ອີເມວໜຶ່ງ ໃຊ້ໄດ້ໜຶ່ງບົດບາດ.</span></p>
           <details class="admin-door">
@@ -435,6 +452,22 @@
         </div>
       </main>`;
   }
+
+  let authMode = "in"; // "in" = đăng nhập, "up" = đăng ký mới
+  const AUTH_ERR = {
+    "auth/invalid-email": "Email không đúng. · ອີເມວບໍ່ຖືກ.",
+    "auth/missing-password": "Hãy nhập mật khẩu. · ກະລຸນາໃສ່ລະຫັດ.",
+    "auth/weak-password": "Mật khẩu cần ít nhất 6 ký tự. · ລະຫັດຢ່າງໜ້ອຍ 6 ຕົວ.",
+    "auth/email-already-in-use": "Email này đã có tài khoản. Hãy chọn “Đăng nhập”. · ອີເມວນີ້ມີບັນຊີແລ້ວ.",
+    "auth/invalid-credential": "Sai email hoặc mật khẩu. · ອີເມວ ຫຼື ລະຫັດບໍ່ຖືກ.",
+    "auth/invalid-login-credentials": "Sai email hoặc mật khẩu. · ອີເມວ ຫຼື ລະຫັດບໍ່ຖືກ.",
+    "auth/wrong-password": "Sai email hoặc mật khẩu. · ອີເມວ ຫຼື ລະຫັດບໍ່ຖືກ.",
+    "auth/user-not-found": "Sai email hoặc mật khẩu. · ອີເມວ ຫຼື ລະຫັດບໍ່ຖືກ.",
+    "auth/too-many-requests": "Thử quá nhiều lần. Hãy đợi vài phút. · ລອງຫຼາຍເກີນ, ລໍຖ້າຈັກໜ້ອຍ.",
+    "auth/network-request-failed": "Mất kết nối mạng. · ບໍ່ມີອິນເຕີເນັດ.",
+    "auth/unauthorized-domain": "Tên miền này chưa được cho phép trong Firebase. · ໂດເມນນີ້ຍັງບໍ່ໄດ້ຮັບອະນຸຍາດ.",
+  };
+  const authMsg = (e) => AUTH_ERR[e.code] || `Chưa thực hiện được (${e.code || e.message}).`;
 
   let pick = { role: "student", avatar: "con-voi" };
   function renderRolePick() {
@@ -1082,6 +1115,17 @@
     if (t.id === "next") { nextQuestion(); return; }
 
     if (t.id === "testVoice") { say("Xin chào! Chúc bạn học tiếng Việt thật vui.", false, "test"); return; }
+    if (t.dataset.mode && t.closest(".auth-tabs")) {
+      const em = $("#em").value; authMode = t.dataset.mode; renderWelcome(); $("#em").value = em; $(em ? "#pw" : "#em").focus(); return;
+    }
+    if (t.id === "forgot") {
+      const em = $("#em").value.trim(), err = $("#emErr");
+      if (!em) { err.textContent = "Hãy nhập email trước. · ກະລຸນາໃສ່ອີເມວກ່ອນ."; err.hidden = false; $("#em").focus(); return; }
+      window.VLCloud.resetPassword(em)
+        .then(() => toast(bi(`Đã gửi thư đặt lại mật khẩu tới ${em}.`, "ສົ່ງອີເມວປ່ຽນລະຫັດແລ້ວ."), 6000))
+        .catch((e2) => { err.textContent = authMsg(e2); err.hidden = false; });
+      return;
+    }
     if (t.id === "signIn") {
       t.disabled = true;
       window.VLCloud.signIn().catch((e2) => toast(bi(`Chưa đăng nhập được (${e2.code || e2.message}).`, "ເຂົ້າສູ່ລະບົບບໍ່ໄດ້."))).finally(() => { t.disabled = false; });
@@ -1112,6 +1156,19 @@
       if (confirm("Xoá toàn bộ tiến độ trên máy này?\nລຶບຄວາມຄືບໜ້າທັງໝົດບໍ?")) { S = { best: {}, uid: S.uid, teacher: S.teacher }; save(); toast("Đã xoá tiến độ. · ລຶບແລ້ວ"); }
       return;
     }
+  });
+
+  app.addEventListener("submit", (e) => {
+    if (e.target.id !== "emailAuth") return;
+    e.preventDefault();
+    const em = $("#em").value.trim(), pw = $("#pw").value, err = $("#emErr"), b = $("#emGo");
+    const fail = (m) => { err.textContent = m; err.hidden = false; b.disabled = false; };
+    err.hidden = true;
+    if (!/^\S+@\S+\.\S+$/.test(em)) return fail(AUTH_ERR["auth/invalid-email"]);
+    if (pw.length < 6) return fail(AUTH_ERR["auth/weak-password"]);
+    if (authMode === "up" && pw !== $("#pw2").value) return fail("Hai mật khẩu chưa giống nhau. · ລະຫັດທັງສອງບໍ່ຄືກັນ.");
+    b.disabled = true;
+    (authMode === "up" ? window.VLCloud.emailSignUp(em, pw) : window.VLCloud.emailSignIn(em, pw)).catch((e2) => fail(authMsg(e2)));
   });
 
   app.addEventListener("submit", (e) => {

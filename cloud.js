@@ -3,7 +3,7 @@
    users/{uid}/results/{id}  từng lần làm bài + câu sai
    admins/{email}            email nào có tài liệu ở đây là quản trị viên (tạo trong Firebase console)
    Kết quả bài làm được giữ trong máy khi mất mạng và gửi lại sau. */
-import { firebaseConfig } from "./firebase-config.js?v=7";
+import { firebaseConfig } from "./firebase-config.js?v=8";
 
 const SDK = "https://www.gstatic.com/firebasejs/13.4.0/";
 // Tài khoản quản trị (Firebase → Authentication → Users). Mật khẩu do quản trị viên tự đặt, không nằm trong mã.
@@ -80,6 +80,13 @@ const api = {
       if (e.code !== "auth/popup-closed-by-user" && e.code !== "auth/cancelled-popup-request") throw e;
     }
   },
+  /** email + mật khẩu */
+  async emailSignIn(email, password) { await A.signInWithEmailAndPassword(auth, email, password); },
+  async emailSignUp(email, password) {
+    const c = await A.createUserWithEmailAndPassword(auth, email, password);
+    A.sendEmailVerification(c.user).catch(() => {}); // thư xác nhận email (không bắt buộc)
+  },
+  async resetPassword(email) { await A.sendPasswordResetEmail(auth, email); },
   /** quản trị viên: chỉ nhập mật khẩu; Firebase kiểm tra mật khẩu của tài khoản quản trị */
   async adminSignIn(password) { await A.signInWithEmailAndPassword(auth, ADMIN_EMAIL, password); },
   async signOut() { await flush(); await A.signOut(auth); },
