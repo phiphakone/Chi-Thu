@@ -324,6 +324,7 @@
     if (rec) { try { rec.abort(); } catch (e) {} }
     const [, view, id] = (location.hash.slice(1) || "/").split("/");
     window.scrollTo(0, 0);
+    app.classList.remove("scenic");
     if (view === "huong-dan") return renderGuide();
     if (AUTH === undefined) return renderSplash();
     if (!AUTH.user) { quiz = null; return renderWelcome(); }
@@ -378,7 +379,26 @@
   }
 
   /* ---------------- tài khoản: đăng nhập, vai trò, giáo viên, quản trị ---------------- */
-  const AVATARS = ["con-voi", "con-trau", "con-ga", "con-tho", "con-ong", "con-cua", "con-rua", "con-ngua", "con-vit", "con-de", "con-bo", "con-ca"];
+  const AVATARS = ["st-voi", "st-trau", "st-ga", "st-tho", "st-vit", "st-rua", "st-ong", "st-chuon"];
+  const OLD_AVA = { "con-voi": "st-voi", "con-trau": "st-trau", "con-ga": "st-ga", "con-tho": "st-tho", "con-vit": "st-vit", "con-rua": "st-rua", "con-ong": "st-ong" };
+  // sticker đồng hành của người học (chạy trên thanh tiến độ, nhảy múa ở trang kết quả)
+  function pet() {
+    const a = AUTH && AUTH.profile && AUTH.profile.avatar;
+    return `images/${AVATARS.includes(a) ? a : OLD_AVA[a] || "st-trau"}.webp`;
+  }
+  // pháo giấy
+  function confetti(count = 36, x = 50, y = 40) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const box = document.createElement("div");
+    box.className = "confetti"; box.setAttribute("aria-hidden", "true");
+    const colors = ["#4B2A8C", "#F2B705", "#D7263D", "#127A52", "#38BDF8", "#FB7185", "#A78BFA"];
+    box.innerHTML = Array.from({ length: count }, (_, i) => {
+      const a = Math.random() * Math.PI * 2, d = 90 + Math.random() * 160;
+      return `<i style="left:${x}%;top:${y}%;background:${colors[i % colors.length]};--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d - 80}px;--r:${Math.random() * 720 - 360}deg;--t:${0.9 + Math.random() * 0.7}s;${i % 3 ? "" : "border-radius:50%;"}"></i>`;
+    }).join("");
+    document.body.appendChild(box);
+    setTimeout(() => box.remove(), 1800);
+  }
   const ROLE_NAME = { student: ["Học sinh", "ນັກຮຽນ"], teacher: ["Giáo viên", "ອາຈານ"], admin: ["Quản trị viên", "ຜູ້ດູແລລະບົບ"] };
   const isWebview = /FBAN|FBAV|Instagram|Line\/|Zalo|; wv\)|MicroMessenger|TikTok/i.test(navigator.userAgent);
   const fmtTime = (ms) => (ms ? new Date(ms).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit", year: "numeric" }) : "–");
@@ -400,7 +420,7 @@
   const RUNNERS = ["st-trau", "st-vit", "st-tho", "st-voi", "st-ga", "st-rua"];
   const FLYERS = ["st-ong", "st-chuon"];
   const FACE_LEFT = new Set([]); // ảnh quay mặt trái -> lật lại cho đúng hướng chạy
-  const floatLetters = () => `<div class="scene" aria-hidden="true">
+  const floatLetters = (lite = false) => `<div class="scene${lite ? " lite" : ""}" aria-hidden="true">
       <span class="sun"></span>
       <span class="cloud c1"></span><span class="cloud c2"></span><span class="cloud c3"></span>
       <div class="float-letters">${["ă", "â", "đ", "ê", "ô", "ơ", "ư", "à", "á", "ả", "ã", "ạ"].map((c, i) => `<span style="--i:${i}">${c}</span>`).join("")}</div>
@@ -411,8 +431,8 @@
       ${["✦", "✧", "✦", "✧", "✦"].map((c, i) => `<span class="spark" style="--i:${i}">${c}</span>`).join("")}
     </div>
     <div class="parade" aria-hidden="true">
-      ${RUNNERS.map((n, i) => `<span class="runner${FACE_LEFT.has(n) ? " flip" : ""}" style="--i:${i}"><img src="images/${n}.webp" alt=""></span>`).join("")}
-      ${FLYERS.map((n, i) => `<span class="flyer" style="--i:${i}"><img src="images/${n}.webp" alt=""></span>`).join("")}
+      ${(lite ? RUNNERS.slice(0, 3) : RUNNERS).map((n, i) => `<span class="runner${FACE_LEFT.has(n) ? " flip" : ""}" style="--i:${i}"><img src="images/${n}.webp" alt=""></span>`).join("")}
+      ${(lite ? FLYERS.slice(0, 1) : FLYERS).map((n, i) => `<span class="flyer" style="--i:${i}"><img src="images/${n}.webp" alt=""></span>`).join("")}
     </div>`;
   const gameTop = () => `<header class="topbar"><span class="brand">VietLao<small>Việt – Lào</small></span><span style="margin-right:auto"></span><a class="icon-btn" href="#/huong-dan" aria-label="Hướng dẫn">${I.help}</a></header>`;
 
@@ -486,7 +506,7 @@
   };
   const authMsg = (e) => AUTH_ERR[e.code] || `Chưa thực hiện được (${e.code || e.message}).`;
 
-  let pick = { role: "student", avatar: "con-voi" };
+  let pick = { role: "student", avatar: "st-voi" };
   function renderRolePick() {
     const n = (AUTH.user.name || "").trim().split(/\s+/);
     const ten0 = n[0] || "", ho0 = n.slice(1).join(" ");
@@ -511,7 +531,7 @@
           <div id="avaWrap" ${pick.role === "student" ? "" : "hidden"}>
             <span class="label-like">Chọn nhân vật <span class="lo" lang="lo">· ເລືອກຕົວລະຄອນ</span></span>
             <div class="ava-grid" role="radiogroup" aria-label="Nhân vật">
-              ${AVATARS.map((a) => `<button type="button" class="ava-pick" data-ava="${a}" role="radio" aria-checked="${pick.avatar === a}" aria-label="${a.replace("con-", "con ")}"><img src="images/${a}.webp" alt=""></button>`).join("")}
+              ${AVATARS.map((a) => `<button type="button" class="ava-pick" data-ava="${a}" role="radio" aria-checked="${pick.avatar === a}" aria-label="${a.replace("st-", "")}"><img src="images/${a}.webp" alt=""></button>`).join("")}
             </div>
           </div>
           <div id="noteWrap" ${pick.role === "teacher" ? "" : "hidden"}>
@@ -728,7 +748,8 @@
       ? `<span class="next-label">${started ? "Học tiếp" : "Bắt đầu từ"}: Ải ${nx.ai.n}, bài ${nx.n} – ${esc(nx.title)}</span>
          <a class="btn primary" href="#/bai/${nx.id}">${bi(started ? "Học tiếp" : "Bắt đầu hành trình", started ? "ຮຽນຕໍ່" : "ເລີ່ມການເດີນທາງ")}</a>`
       : `<span class="next-label">Bạn đã qua cả 6 ải. Làm lại bài bất kỳ để lấy thêm sao.</span>`;
-    app.innerHTML = `${topbar()}
+    app.classList.add("scenic");
+    app.innerHTML = `${floatLetters(true)}${topbar()}
       <section class="hero oli">
         <p class="hello">${avatar(AUTH.profile || AUTH.user, 34)} Xin chào, <b>${esc((AUTH.profile && AUTH.profile.ten) || AUTH.user.name || "bạn")}</b>! <span class="lo" lang="lo">ສະບາຍດີ</span></p>
         <h1>Hành trình giải mã tiếng Việt</h1>
@@ -763,7 +784,8 @@
   /* ---------------- trang ải ---------------- */
   function renderLevel(ai) {
     const info = LEVEL_INFO[ai.n], open = levelOpen(ai);
-    app.innerHTML = `<header class="topbar"><a class="icon-btn" href="#/" aria-label="Về bản đồ">${I.back}</a><span style="margin-right:auto"></span><a class="icon-btn" href="#/huong-dan" aria-label="Hướng dẫn">${I.help}</a></header>
+    app.classList.add("scenic");
+    app.innerHTML = `${floatLetters(true)}<header class="topbar"><a class="icon-btn" href="#/" aria-label="Về bản đồ">${I.back}</a><span style="margin-right:auto"></span><a class="icon-btn" href="#/huong-dan" aria-label="Hướng dẫn">${I.help}</a></header>
       <div class="level-head">
         ${emblem(ai, "")}
         <div>
@@ -874,7 +896,7 @@
     const speakOnly = q.t === "read" || q.t === "repeat";
     app.innerHTML = `<header class="qbar">
         <button type="button" class="icon-btn" id="quit" aria-label="Thoát bài">${I.close}</button>
-        <div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${quiz.i}"><i style="width:${(quiz.i / n) * 100}%"></i></div>
+        <div class="progwrap"><div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${quiz.i}"><i style="width:${(quiz.i / n) * 100}%"></i></div><img class="prog-pet" id="pet" src="${pet()}" alt="" style="left:${(quiz.i / n) * 100}%"><span class="prog-flag" aria-hidden="true">🏁</span></div>
         <span class="count">${quiz.i + 1}/${n}</span>
       </header>
       <main class="qmain">
@@ -930,6 +952,15 @@
     const { ok, given } = grade();
     quiz.results.push({ q, ok, given });
     if (!ok && navigator.vibrate) navigator.vibrate(40);
+    const petEl = $("#pet"), nn = quiz.l.qs.length;
+    if (ok) {
+      if (petEl) { petEl.style.left = `${((quiz.i + 1) / nn) * 100}%`; petEl.classList.remove("yay", "sad"); void petEl.offsetWidth; petEl.classList.add("yay"); }
+      const pr = $(".prog i"); if (pr) pr.style.width = `${((quiz.i + 1) / nn) * 100}%`;
+      confetti(26, 50, 78);
+    } else {
+      if (petEl) { petEl.classList.remove("yay", "sad"); void petEl.offsetWidth; petEl.classList.add("sad"); }
+      const m = $(".qmain"); if (m) { m.classList.remove("shake"); void m.offsetWidth; m.classList.add("shake"); }
+    }
 
     // khoá thao tác & tô màu đáp án
     $$(".opts").forEach((o) => o.classList.add("locked"));
@@ -997,11 +1028,12 @@
     if (nextL === l) nextL = null;
     const wrong = r.results.filter((x) => !x.ok);
     app.innerHTML = `<main class="result">
+        <div class="cheer ${pass ? "win" : "try"}" aria-hidden="true"><img src="${pet()}" alt=""></div>
         <h1>${esc(l.title)}</h1>
         <p class="lo-sub">Ải ${l.ai.n}, bài ${l.n}</p>
-        <div class="big">${r.pct}<small>%</small></div>
+        <div class="big"><span id="pctNum">${r.pct}</span><small>%</small></div>
         <p style="margin:0 0 10px;color:var(--muted)">Đúng ${r.ok}/${r.n} câu <span class="lo" lang="lo">· ຖືກ ${r.ok}/${r.n} ຂໍ້</span></p>
-        ${stars(r.stc)}
+        <div class="popstars">${stars(r.stc)}</div>
         <div><span class="verdict ${pass ? "pass" : "fail"}">${pass
           ? (l.ai.pass ? `Đạt <span class="lo" lang="lo">· ຜ່ານ</span>` : `Đã hoàn thành <span class="lo" lang="lo">· ສຳເລັດ</span>`)
           : `Cần đạt ${l.ai.pass}% để qua bài <span class="lo" lang="lo">· ຕ້ອງໄດ້ ${l.ai.pass}% ຈຶ່ງຈະຜ່ານ</span>`}</span></div>
@@ -1021,6 +1053,14 @@
         </section>` : ""}
       </main>`;
     $("#again").addEventListener("click", () => { quiz = null; });
+    // điểm chạy từ 0 lên, đạt thì bắn pháo giấy
+    const num = $("#pctNum");
+    if (num && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const t0 = performance.now(), dur = 900;
+      const tick = (t) => { const k = Math.min(1, (t - t0) / dur); num.textContent = Math.round(r.pct * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(tick); };
+      num.textContent = "0"; requestAnimationFrame(tick);
+    }
+    if (pass) { setTimeout(() => confetti(60, 50, 30), 700); if (r.unlocked) setTimeout(() => confetti(60, 30, 50), 1500); }
   }
 
   /* ---------------- hướng dẫn ---------------- */

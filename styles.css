@@ -550,3 +550,64 @@ a.person:active { background: var(--ink-soft); }
 
 .topbar { position: relative; z-index: 1; }
 .runner.flip img { scale: -1 1; }
+
+/* ---------- hoạt hình trong lúc học ---------- */
+/* trang chủ & trang ải có cảnh nền */
+.app.scenic > :not(.scene):not(.parade) { position: relative; z-index: 1; }
+.app.scenic .hero { background-color: rgba(255, 255, 255, .82); backdrop-filter: blur(3px); }
+.scene.lite .float-letters span { opacity: .1; }
+
+/* thanh tiến độ có nhân vật */
+.progwrap { flex: 1; position: relative; display: flex; align-items: center; height: 40px; margin-right: 22px; }
+.progwrap .prog { width: 100%; height: 12px; }
+.prog-pet {
+  position: absolute; bottom: 8px; width: 38px; height: 38px; object-fit: contain; transform: translateX(-50%);
+  transition: left .7s cubic-bezier(.34, 1.56, .64, 1);
+  filter: drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff);
+  animation: petIdle 1.6s ease-in-out infinite;
+}
+.prog-flag { position: absolute; right: -22px; bottom: 6px; font-size: 18px; }
+@keyframes petIdle { 50% { translate: 0 -3px; } }
+.prog-pet.yay { animation: petYay .7s ease-out 1, petIdle 1.6s ease-in-out .7s infinite; }
+.prog-pet.sad { animation: petSad .5s ease-in-out 1, petIdle 1.6s ease-in-out .5s infinite; }
+@keyframes petYay { 0% { translate: 0 0; rotate: 0deg; } 35% { translate: 0 -22px; rotate: -12deg; } 70% { translate: 0 0; rotate: 8deg; } 85% { translate: 0 -6px; } 100% { translate: 0 0; rotate: 0deg; } }
+@keyframes petSad { 20%, 60% { rotate: -10deg; } 40%, 80% { rotate: 10deg; } }
+
+/* sai: rung nhẹ */
+.qmain.shake { animation: shake .45s ease-in-out; }
+@keyframes shake { 15%, 55% { transform: translateX(-7px); } 35%, 75% { transform: translateX(7px); } 100% { transform: none; } }
+
+/* đúng: thanh phản hồi bật lên */
+.action.feedback.is-ok .fb-title svg { animation: popIn .5s cubic-bezier(.34, 1.56, .64, 1); }
+@keyframes popIn { from { transform: scale(0) rotate(-30deg); } to { transform: scale(1) rotate(0); } }
+
+/* pháo giấy */
+.confetti { position: fixed; inset: 0; pointer-events: none; z-index: 60; overflow: hidden; }
+.confetti i { position: absolute; width: 9px; height: 13px; border-radius: 2px; animation: boom var(--t) cubic-bezier(.15, .7, .3, 1) forwards; }
+@keyframes boom {
+  0% { transform: translate(0, 0) rotate(0); opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: translate(var(--dx), calc(var(--dy) + 260px)) rotate(var(--r)); opacity: 0; }
+}
+
+/* trang kết quả */
+.result { position: relative; }
+.cheer { display: flex; justify-content: center; margin: 4px 0 -6px; }
+.cheer img {
+  width: 110px; height: 110px; object-fit: contain;
+  filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 6px 6px rgba(75, 42, 140, .25));
+}
+.cheer.win img { animation: dance .9s ease-in-out infinite; }
+.cheer.try img { animation: petIdle 1.6s ease-in-out infinite; }
+@keyframes dance { 0%, 100% { transform: translateY(0) rotate(-8deg); } 25% { transform: translateY(-16px) rotate(0); } 50% { transform: translateY(0) rotate(8deg); } 75% { transform: translateY(-10px) rotate(0); } }
+.popstars .stars svg { animation: starPop .5s cubic-bezier(.34, 1.56, .64, 1) backwards; }
+.popstars .stars span:nth-child(1) svg { animation-delay: .9s; }
+.popstars .stars span:nth-child(2) svg { animation-delay: 1.15s; }
+.popstars .stars span:nth-child(3) svg { animation-delay: 1.4s; }
+@keyframes starPop { from { transform: scale(0) rotate(-90deg); opacity: 0; } to { transform: scale(1) rotate(0); opacity: 1; } }
+.result .big { animation: popIn .6s cubic-bezier(.34, 1.56, .64, 1); }
+
+/* bài học trong danh sách: chạm vào nảy nhẹ */
+.lesson { transition: transform .15s ease; }
+.lesson:active { transform: scale(.97); }
+.stop-link:active { transform: scale(.98); }
