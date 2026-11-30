@@ -32,4 +32,4 @@ Lá cờ Lào được vẽ bằng mã, nên không cần file ảnh.
 
 ## Ảnh động trang đăng nhập
 - Prompt tạo sticker và ảnh nền: `prompt-anh-dong.md`. Lưu ảnh vào `images/goc/` đúng tên file, rồi chạy `python tools/make_stickers.py` (tự cắt nền xanh thành sticker trong suốt `images/st-*.webp`).
-- Hiện đang dùng tạm sticker cắt từ ảnh con vật cũ.
+- Đã có 8 sticker mới tạo bằng Gemini (ảnh gốc nền xanh trong `images/goc/st-*.png`): trâu, vịt, thỏ, voi, gà, rùa, ong, chuồn chuồn. Nền trời đang vẽ bằng CSS (chưa dùng ảnh nền).

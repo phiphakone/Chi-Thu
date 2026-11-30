@@ -75,7 +75,10 @@ def main():
     for name in sorted(names):
         src = GOC / f"{name}.png"
         if src.exists():
-            save_sticker(cut(Image.open(src), green), IMG / f"{name}.webp"); made.append(f"{name} (ảnh mới)")
+            im = Image.open(src).convert("RGB")
+            w, h = im.size  # xoá dấu ✦ của Gemini ở góc dưới phải
+            im.paste((0, 255, 0), (int(w * .88), int(h * .88), w, h))
+            save_sticker(cut(im, green), IMG / f"{name}.webp"); made.append(f"{name} (ảnh mới)")
         elif name in FALLBACK and (IMG / f"{FALLBACK[name]}.webp").exists():
             save_sticker(cut(Image.open(IMG / f"{FALLBACK[name]}.webp"), white), IMG / f"{name}.webp"); made.append(f"{name} (tạm)")
     for bg in ("nen-doc", "nen-ngang"):

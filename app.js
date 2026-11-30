@@ -399,7 +399,7 @@
   // Cảnh động phía sau trang đăng nhập: trời, mây, đồi, chữ bay, sticker chạy
   const RUNNERS = ["st-trau", "st-vit", "st-tho", "st-voi", "st-ga", "st-rua"];
   const FLYERS = ["st-ong", "st-chuon"];
-  const FACE_LEFT = new Set(["st-trau", "st-voi", "st-ga"]); // ảnh quay mặt trái -> lật lại cho đúng hướng chạy
+  const FACE_LEFT = new Set([]); // ảnh quay mặt trái -> lật lại cho đúng hướng chạy
   const floatLetters = () => `<div class="scene" aria-hidden="true">
       <span class="sun"></span>
       <span class="cloud c1"></span><span class="cloud c2"></span><span class="cloud c3"></span>
@@ -425,7 +425,7 @@
     app.innerHTML = `${gameTop()}
       <main class="gate oli">${floatLetters()}
         <div class="gate-card">
-          <div class="mascots" aria-hidden="true"><img src="images/con-voi.webp" alt=""><img src="images/con-trau.webp" alt=""><img src="images/con-ga.webp" alt=""></div>
+          <div class="mascots" aria-hidden="true"><img src="images/st-voi.webp" alt=""><img src="images/st-trau.webp" alt=""><img src="images/st-ga.webp" alt=""></div>
           <h1>Hành trình giải mã tiếng Việt</h1>
           <p class="lo lo-title" lang="lo">ການເດີນທາງຖອດລະຫັດພາສາຫວຽດ</p>
           <ul class="perks">
@@ -497,7 +497,7 @@
           <p class="who">${esc(AUTH.user.email)}</p>
           <div class="roles" role="radiogroup" aria-label="Vai trò">
             <button type="button" class="role-card" data-role="student" role="radio" aria-checked="${pick.role === "student"}">
-              <img src="images/con-tho.webp" alt=""><b>Học sinh</b><span class="lo" lang="lo">ນັກຮຽນ</span><small>Nhà thám hiểm, vượt 6 ải</small>
+              <img src="images/st-tho.webp" alt=""><b>Học sinh</b><span class="lo" lang="lo">ນັກຮຽນ</span><small>Nhà thám hiểm, vượt 6 ải</small>
             </button>
             <button type="button" class="role-card" data-role="teacher" role="radio" aria-checked="${pick.role === "teacher"}">
               <img src="images/quyen-vo.webp" alt=""><b>Giáo viên</b><span class="lo" lang="lo">ອາຈານ</span><small>Theo dõi kết quả học sinh</small>
