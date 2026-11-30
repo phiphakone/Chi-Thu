@@ -457,3 +457,13 @@ a.person:active { background: var(--ink-soft); }
 .btn.sm { width: auto; min-height: 38px; padding: 4px 12px; font-size: 14px; border-width: 1.5px; }
 .btn.danger { border-color: var(--red); color: var(--red); }
 .dash .note { font-size: 13px; color: var(--muted); margin-top: 14px; }
+
+/* cửa quản trị trên trang đăng nhập */
+.admin-door { margin-top: 6px; text-align: left; border-top: 1px dashed var(--line); padding-top: 8px; }
+.admin-door summary { display: inline-flex; align-items: center; gap: 6px; padding: 8px 4px; color: var(--muted); font-size: 14px; font-weight: 600; cursor: pointer; list-style: none; }
+.admin-door summary::-webkit-details-marker { display: none; }
+.admin-door summary svg { width: 16px; height: 16px; }
+.admin-form { display: grid; gap: 8px; margin-top: 4px; }
+.admin-form label { font-weight: 600; font-size: 15px; }
+.admin-form input { font: inherit; font-size: 17px; min-height: 48px; padding: 10px 13px; border: 2px solid var(--line); border-radius: var(--radius); }
+.admin-form input:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--ink-soft); }

@@ -316,6 +316,7 @@
   let quiz = null; // phiên làm bài đang chạy
   let lastResult = null;
   let lastStaff = "#/giao-vien";
+  let adminWanted = false;
 
   function go(hash) { if (location.hash === hash) route(); else location.hash = hash; }
   function route() {
@@ -422,6 +423,15 @@
             <span>Đăng nhập bằng Google <span class="lo" lang="lo">ເຂົ້າສູ່ລະບົບດ້ວຍ Google</span></span>
           </button>
           <p class="note">Mỗi email dùng cho một vai trò: học sinh hoặc giáo viên. <span class="lo" lang="lo">ອີເມວໜຶ່ງ ໃຊ້ໄດ້ໜຶ່ງບົດບາດ.</span></p>
+          <details class="admin-door">
+            <summary>${I.lock}<span>Quản trị viên</span></summary>
+            <form id="adminLogin" class="admin-form">
+              <label for="adminPw">Mật khẩu quản trị</label>
+              <input id="adminPw" type="password" autocomplete="current-password" required>
+              <p class="err" id="adminErr" role="alert" hidden></p>
+              <button type="submit" class="btn primary" id="adminGo">Vào trang quản trị</button>
+            </form>
+          </details>
         </div>
       </main>`;
   }
@@ -1105,6 +1115,22 @@
   });
 
   app.addEventListener("submit", (e) => {
+    if (e.target.id !== "adminLogin") return;
+    e.preventDefault();
+    const pw = $("#adminPw").value, err = $("#adminErr"), b = $("#adminGo");
+    if (!pw) return;
+    b.disabled = true; err.hidden = true;
+    adminWanted = true;
+    window.VLCloud.adminSignIn(pw).catch((e2) => {
+      adminWanted = false;
+      err.textContent = ["auth/invalid-credential", "auth/wrong-password", "auth/invalid-login-credentials"].includes(e2.code) ? "Sai mật khẩu."
+        : e2.code === "auth/too-many-requests" ? "Nhập sai nhiều lần. Hãy đợi vài phút rồi thử lại."
+        : `Chưa vào được (${e2.code || e2.message}).`;
+      err.hidden = false; b.disabled = false;
+    });
+  });
+
+  app.addEventListener("submit", (e) => {
     if (e.target.id !== "rolePick") return;
     e.preventDefault();
     const clean = (v) => v.normalize("NFC").replace(/\s+/g, " ").trim();
@@ -1213,6 +1239,7 @@
       save();
       if (ahead && !AUTH.offline) cloud("summary", summary());
     }
+    if (adminWanted && AUTH.admin) { adminWanted = false; return go("#/quan-tri"); }
     if (!quiz) route();
   }
   window.addEventListener("vl-auth", (e) => onAuth(e.detail));

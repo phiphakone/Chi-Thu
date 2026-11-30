@@ -7,7 +7,10 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
     function email() { return request.auth.token.email.lower(); }
-    function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(email())); }
+    // tài khoản quản trị đăng nhập bằng mật khẩu (quantrivien@vietlao.app) hoặc email Google đã xác minh
+    function adminLogin() { return request.auth != null && request.auth.token.email != null
+      && (request.auth.token.email_verified == true || request.auth.token.email == 'quantrivien@vietlao.app'); }
+    function isAdmin() { return adminLogin() && exists(/databases/$(database)/documents/admins/$(email())); }
     function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
     function isTeacher() {
       return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid))
@@ -20,11 +23,11 @@ service cloud.firestore {
     }
 
     match /admins/{adminEmail} {
-      allow read: if signedIn() && email() == adminEmail;
+      allow read: if adminLogin() && email() == adminEmail;
     }
 
     match /users/{uid} {
-      allow read: if signedIn() && (request.auth.uid == uid || isStaff());
+      allow read: if (signedIn() && request.auth.uid == uid) || isStaff();
       // chọn vai trò một lần
       allow create: if signedIn() && request.auth.uid == uid && validName(request.resource.data)
         && request.resource.data.email == request.auth.token.email
@@ -37,7 +40,7 @@ service cloud.firestore {
       allow delete: if isAdmin();
 
       match /results/{rid} {
-        allow read: if signedIn() && (request.auth.uid == uid || isStaff());
+        allow read: if (signedIn() && request.auth.uid == uid) || isStaff();
         allow create, update: if signedIn() && request.auth.uid == uid
           && get(/databases/$(database)/documents/users/$(uid)).data.role == 'student'
           && get(/databases/$(database)/documents/users/$(uid)).data.status == 'active'

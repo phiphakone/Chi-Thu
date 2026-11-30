@@ -3,9 +3,11 @@
    users/{uid}/results/{id}  từng lần làm bài + câu sai
    admins/{email}            email nào có tài liệu ở đây là quản trị viên (tạo trong Firebase console)
    Kết quả bài làm được giữ trong máy khi mất mạng và gửi lại sau. */
-import { firebaseConfig } from "./firebase-config.js?v=6";
+import { firebaseConfig } from "./firebase-config.js?v=7";
 
 const SDK = "https://www.gstatic.com/firebasejs/13.4.0/";
+// Tài khoản quản trị (Firebase → Authentication → Users). Mật khẩu do quản trị viên tự đặt, không nằm trong mã.
+const ADMIN_EMAIL = "quantrivien@vietlao.app";
 const OUTBOX = "vietlao.outbox";
 const CACHE = "vietlao.auth";
 const box = () => { try { return JSON.parse(localStorage.getItem(OUTBOX)) || []; } catch (e) { return []; } };
@@ -78,6 +80,8 @@ const api = {
       if (e.code !== "auth/popup-closed-by-user" && e.code !== "auth/cancelled-popup-request") throw e;
     }
   },
+  /** quản trị viên: chỉ nhập mật khẩu; Firebase kiểm tra mật khẩu của tài khoản quản trị */
+  async adminSignIn(password) { await A.signInWithEmailAndPassword(auth, ADMIN_EMAIL, password); },
   async signOut() { await flush(); await A.signOut(auth); },
   /** chọn vai trò một lần duy nhất */
   async createProfile({ role, ten, ho, avatar, loiNhan }) {
