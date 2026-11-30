@@ -3,7 +3,7 @@
    users/{uid}/results/{id}  từng lần làm bài + câu sai
    admins/{email}            email nào có tài liệu ở đây là quản trị viên (tạo trong Firebase console)
    Kết quả bài làm được giữ trong máy khi mất mạng và gửi lại sau. */
-import { firebaseConfig } from "./firebase-config.js?v=13";
+import { firebaseConfig } from "./firebase-config.js?v=16";
 
 const SDK = "https://www.gstatic.com/firebasejs/13.4.0/";
 // Tài khoản quản trị (Firebase → Authentication → Users). Mật khẩu do quản trị viên tự đặt, không nằm trong mã.

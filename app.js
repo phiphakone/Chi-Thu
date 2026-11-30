@@ -741,43 +741,80 @@
     </section>`;
   }
 
+  // màu riêng cho từng ải trên bản đồ
+  const AI_COLOR = { 1: "#7C5CD6", 2: "#38A3E8", 3: "#22A06B", 4: "#F08A24", 5: "#E5527A", 6: "#E0A800" };
+  const MAP_X = [26, 72, 30, 70, 28, 66]; // vị trí ngang (%) của 6 trạm, đường đi uốn lượn
+  const MAP_GAP = 172;
+
   function renderHome() {
     const nx = nextLesson();
     const started = Object.keys(S.best).length > 0;
-    const cta = nx
-      ? `<span class="next-label">${started ? "Học tiếp" : "Bắt đầu từ"}: Ải ${nx.ai.n}, bài ${nx.n} – ${esc(nx.title)}</span>
-         <a class="btn primary" href="#/bai/${nx.id}">${bi(started ? "Học tiếp" : "Bắt đầu hành trình", started ? "ຮຽນຕໍ່" : "ເລີ່ມການເດີນທາງ")}</a>`
-      : `<span class="next-label">Bạn đã qua cả 6 ải. Làm lại bài bất kỳ để lấy thêm sao.</span>`;
+    const t = totals();
+    const all = DATA.flatMap((a) => a.lessons), nPass = all.filter(passed).length;
+    const pctAll = Math.round((nPass / all.length) * 100);
+    const name = (AUTH.profile && AUTH.profile.ten) || AUTH.user.name || "bạn";
+    const curAi = nx ? nx.ai.n : DATA.length;
+    const next = nx
+      ? `<section class="next-card" style="--c:${AI_COLOR[nx.ai.n]}">
+          <span class="next-tag">${started ? "Bài tiếp theo" : "Bắt đầu từ đây"} <span class="lo" lang="lo">· ${started ? "ບົດຕໍ່ໄປ" : "ເລີ່ມທີ່ນີ້"}</span></span>
+          <div class="next-row">
+            <span class="next-glyph" aria-hidden="true">${LEVEL_INFO[nx.ai.n].glyph === "mic" ? I.mic : esc(LEVEL_INFO[nx.ai.n].glyph)}</span>
+            <div class="next-txt"><small>Ải ${nx.ai.n} · Bài ${nx.n}</small><b>${esc(nx.title)}</b></div>
+          </div>
+          <a class="btn primary go" href="#/bai/${nx.id}"><span>${started ? "Học tiếp" : "Bắt đầu hành trình"} ▶</span><span class="lo" lang="lo">${started ? "ຮຽນຕໍ່" : "ເລີ່ມການເດີນທາງ"}</span></a>
+        </section>`
+      : `<section class="next-card done-all"><span class="trophy" aria-hidden="true">🏆</span><b>Bạn đã qua cả 6 ải!</b><span>Làm lại bài bất kỳ để lấy thêm sao. <span class="lo" lang="lo">ເຈົ້າຜ່ານທັງ 6 ດ່ານແລ້ວ!</span></span></section>`;
+
+    // bản đồ: đường đi + 6 trạm
+    const pts = DATA.map((ai, k) => [MAP_X[k], 100 + k * MAP_GAP]);
+    const H = 100 + (DATA.length - 1) * MAP_GAP + 110;
+    const curve = (a, b) => `C ${a[0]} ${a[1] + MAP_GAP * 0.55}, ${b[0]} ${b[1] - MAP_GAP * 0.55}, ${b[0]} ${b[1]}`;
+    const road = pts.map((q, k) => (k ? curve(pts[k - 1], q) : `M ${q[0]} ${q[1]}`)).join(" ");
+    const doneRoad = pts.slice(0, curAi).map((q, k) => (k ? curve(pts[k - 1], q) : `M ${q[0]} ${q[1]}`)).join(" ");
+    const nodes = DATA.map((ai, k) => {
+      const open = levelOpen(ai), np = ai.lessons.filter(passed).length, done = levelDone(ai), here = ai.n === curAi && open;
+      const [x, y] = pts[k], side = x < 50 ? "right" : "left";
+      const g = LEVEL_INFO[ai.n].glyph;
+      return `<a class="node ${open ? "" : "locked"} ${done ? "done" : ""} ${here ? "here" : ""}" href="#/ai/${ai.n}" style="--x:${x}%;--y:${y}px;--c:${AI_COLOR[ai.n]};--p:${np * 10}" aria-label="Ải ${ai.n}: ${esc(ai.title)}">
+          <span class="disc">${here ? `<img class="node-pet" src="${pet()}" alt="">` : ""}<span class="face">${!open ? I.lock : g === "mic" ? I.mic : esc(g)}</span>${done ? `<span class="tick">${I.check}</span>` : ""}</span>
+          <span class="tag ${side}"><small>Ải ${ai.n}${ai.pass ? ` · cần ${ai.pass}%` : ""}</small><b>${esc(ai.title)}</b><span class="lo" lang="lo">${LEVEL_INFO[ai.n].lo}</span>
+            <em>${open ? `${np}/10 bài` : `Qua ải ${ai.n - 1} để mở`}</em></span>
+        </a>`;
+    }).join("");
+
     app.classList.add("scenic");
-    app.innerHTML = `${floatLetters(true)}${topbar()}
-      <section class="hero oli">
-        <p class="hello">${avatar(AUTH.profile || AUTH.user, 34)} Xin chào, <b>${esc((AUTH.profile && AUTH.profile.ten) || AUTH.user.name || "bạn")}</b>! <span class="lo" lang="lo">ສະບາຍດີ</span></p>
-        <h1>Hành trình giải mã tiếng Việt</h1>
-        <p class="lo lo-title" lang="lo">ການເດີນທາງຖອດລະຫັດພາສາຫວຽດ</p>
-        <p>Luyện viết đúng chính tả qua 6 ải. Mỗi ải có 10 bài ngắn, làm trên điện thoại chỉ vài phút.</p>
-        ${cta}
+    app.innerHTML = `${floatLetters(true)}
+      <header class="topbar"><span class="brand">VietLao<small>Việt – Lào</small></span><span style="margin-right:auto"></span><a class="icon-btn" href="#/huong-dan" aria-label="Hướng dẫn">${I.help}</a></header>
+      <section class="player">
+        <div class="player-top">
+          <span class="player-pet"><img src="${pet()}" alt=""></span>
+          <div class="player-hi">
+            <span>Xin chào <span class="lo" lang="lo">· ສະບາຍດີ</span></span>
+            <b>${esc(name)}!</b>
+            <small>Hành trình giải mã tiếng Việt</small>
+          </div>
+        </div>
+        <div class="player-stats">
+          <div><b>${I.star}${t.st}</b><span>sao · ດາວ</span></div>
+          <div><b>${I.pen}${t.pts}</b><span>điểm · ຄະແນນ</span></div>
+          <div><b>${nPass}<small>/${all.length}</small></b><span>bài đạt · ບົດ</span></div>
+        </div>
+        <div class="player-prog"><span class="bar"><i style="width:${Math.max(pctAll, 2)}%"></i></span><span>${pctAll}%</span></div>
       </section>
+      ${next}
       ${staffCard()}
       ${diagCard()}
-      <section class="journey">
-        <h2>Bản đồ 6 ải <span class="lo" lang="lo">ແຜນທີ່ 6 ດ່ານ</span></h2>
-        <ol>
-        ${DATA.map((ai) => {
-          const open = levelOpen(ai), np = ai.lessons.filter(passed).length;
-          const cls = !open ? "locked" : levelDone(ai) ? "done" : "";
-          return `<li class="stop ${cls}">
-            ${emblem(ai)}
-            <a class="stop-link" href="#/ai/${ai.n}">
-              <span class="n">Ải ${ai.n}${ai.pass ? `, cần đạt ${ai.pass}%` : ""}</span>
-              <h3>${esc(ai.title)}</h3>
-              <span class="lo" lang="lo">${LEVEL_INFO[ai.n].lo}</span>
-              <span class="meta">${open
-                ? `<span class="bar"><i style="width:${np * 10}%"></i></span>${np}/10 bài`
-                : `${I.lock.replace("<svg", '<svg width="16" height="16"')} Qua ải ${ai.n - 1} để mở`}</span>
-            </a>
-          </li>`;
-        }).join("")}
-        </ol>
+      <section class="map-sec">
+        <h2>Bản đồ phiêu lưu <span class="lo" lang="lo">ແຜນທີ່ການຜະຈົນໄພ</span></h2>
+        <div class="map" style="height:${H}px">
+          <svg class="road" viewBox="0 0 100 ${H}" preserveAspectRatio="none" aria-hidden="true">
+            <path d="${road}" class="road-base"/>
+            <path d="${road}" class="road-dash"/>
+            ${curAi > 1 ? `<path d="${doneRoad}" class="road-done"/>` : ""}
+          </svg>
+          ${nodes}
+          <span class="map-flag" aria-hidden="true" style="--x:${MAP_X[5]}%;--y:${pts[5][1] + 92}px">🏁</span>
+        </div>
       </section>`;
   }
 

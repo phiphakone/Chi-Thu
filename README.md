@@ -33,3 +33,7 @@ Lá cờ Lào được vẽ bằng mã, nên không cần file ảnh.
 ## Ảnh động trang đăng nhập
 - Prompt tạo sticker và ảnh nền: `prompt-anh-dong.md`. Lưu ảnh vào `images/goc/` đúng tên file, rồi chạy `python tools/make_stickers.py` (tự cắt nền xanh thành sticker trong suốt `images/st-*.webp`).
 - Đã có 8 sticker mới tạo bằng Gemini (ảnh gốc nền xanh trong `images/goc/st-*.png`): trâu, vịt, thỏ, voi, gà, rùa, ong, chuồn chuồn. Nền trời đang vẽ bằng CSS (chưa dùng ảnh nền).
+
+## Video hướng dẫn
+- `video-huong-dan/VietLao-huong-dan.mp4` (dọc 1080×1920, ~5 phút, giọng đọc tiếng Việt, phụ đề tiếng Lào). Không cần tải thư mục này lên web.
+- Làm lại video khi web thay đổi: trong `tools/video/` chạy `npm install`, `python tts.py`, bật web ở cổng 8765, `node record.js`, rồi `python compose.py`. Lời thoại sửa trong `scenes.json`.

@@ -1,0 +1,128 @@
+[
+ {
+  "id": "01-gioi-thieu",
+  "title": "Giới thiệu",
+  "vi": "Chào mừng bạn đến với VietLao, hành trình giải mã tiếng Việt. Website giúp lưu học sinh Lào luyện viết đúng chính tả qua sáu ải trò chơi. Video này hướng dẫn cách đăng ký, đăng nhập, học bài, và cách dùng cho giáo viên.",
+  "lo": "ຍິນດີຕ້ອນຮັບສູ່ VietLao. ວິດີໂອນີ້ສອນວິທີລົງທະບຽນ, ເຂົ້າສູ່ລະບົບ, ຮຽນ ແລະ ວິທີໃຊ້ສຳລັບອາຈານ."
+ },
+ {
+  "id": "02-dang-ky",
+  "title": "Đăng ký bằng email",
+  "vi": "Cách thứ nhất: đăng ký bằng email. Bấm vào thẻ Đăng ký mới. Nhập email của bạn, đặt mật khẩu ít nhất sáu ký tự, rồi nhập lại mật khẩu một lần nữa. Sau đó bấm Tạo tài khoản.",
+  "lo": "ວິທີທີ 1: ລົງທະບຽນດ້ວຍອີເມວ. ກົດ “Đăng ký mới”, ໃສ່ອີເມວ, ຕັ້ງລະຫັດຢ່າງໜ້ອຍ 6 ຕົວ, ພິມລະຫັດອີກຄັ້ງ ແລ້ວກົດ “Tạo tài khoản”."
+ },
+ {
+  "id": "03-google",
+  "title": "Hoặc dùng Google",
+  "vi": "Cách thứ hai: nếu bạn có tài khoản Google, chỉ cần bấm nút Tiếp tục với Google rồi chọn tài khoản. Lưu ý: hãy mở website bằng Chrome hoặc Safari, không mở trong Zalo hay Messenger.",
+  "lo": "ວິທີທີ 2: ກົດ “Tiếp tục với Google” ແລ້ວເລືອກບັນຊີ. ຄວນເປີດເວັບດ້ວຍ Chrome ຫຼື Safari."
+ },
+ {
+  "id": "04-chon-vai-tro",
+  "title": "Chọn vai trò: Học sinh",
+  "vi": "Lần đầu vào, bạn chọn mình là Học sinh hay Giáo viên. Mỗi email chỉ chọn được một lần. Học sinh viết tên, họ, chọn một nhân vật mình thích, rồi bấm Bắt đầu cuộc phiêu lưu.",
+  "lo": "ຄັ້ງທຳອິດ ເລືອກວ່າເປັນ ນັກຮຽນ ຫຼື ອາຈານ (ເລືອກໄດ້ເທື່ອດຽວ). ນັກຮຽນຂຽນຊື່, ນາມສະກຸນ, ເລືອກຕົວລະຄອນ ແລ້ວກົດເລີ່ມ."
+ },
+ {
+  "id": "05-trang-chu",
+  "title": "Trang chủ và bản đồ phiêu lưu",
+  "vi": "Đây là trang chủ. Thẻ màu tím cho biết số sao, điểm, và số bài bạn đã đạt. Thẻ Bài tiếp theo đưa bạn thẳng đến bài cần học. Kéo xuống để xem bản đồ phiêu lưu: nhân vật của bạn đứng ở ải đang học. Qua hết mười bài của một ải thì ải tiếp theo sẽ mở.",
+  "lo": "ໜ້າຫຼັກ: ບັດສີມ່ວງສະແດງດາວ, ຄະແນນ ແລະ ບົດທີ່ຜ່ານ. ກົດ “Học tiếp” ເພື່ອຮຽນຕໍ່. ແຜນທີ່ສະແດງດ່ານທີ່ເຈົ້າກຳລັງຮຽນ."
+ },
+ {
+  "id": "06-danh-sach-bai",
+  "title": "Chọn bài trong một ải",
+  "vi": "Chạm vào một trạm trên bản đồ để xem mười bài của ải đó. Mỗi ải ghi số phần trăm cần đạt. Bài đã làm sẽ hiện số sao và điểm cao nhất. Chạm vào bài để bắt đầu.",
+  "lo": "ກົດເຂົ້າດ່ານເພື່ອເບິ່ງ 10 ບົດ. ແຕ່ລະດ່ານມີຄະແນນທີ່ຕ້ອງໄດ້. ກົດບົດເພື່ອເລີ່ມຮຽນ."
+ },
+ {
+  "id": "07-chon-dap-an",
+  "title": "Dạng 1: Chọn đáp án",
+  "vi": "Dạng bài chọn đáp án. Đọc câu hỏi, chạm vào đáp án đúng, rồi bấm Kiểm tra. Đúng thì có pháo giấy, và nhân vật của bạn chạy lên trên thanh tiến độ.",
+  "lo": "ແບບທີ 1: ເລືອກຄຳຕອບ. ແຕະຄຳຕອບ ແລ້ວກົດ “Kiểm tra”. ຖືກແລ້ວຕົວລະຄອນຈະແລ່ນໄປໜ້າ."
+ },
+ {
+  "id": "08-nhin-hinh",
+  "title": "Dạng 2: Nhìn hình đoán chữ",
+  "vi": "Dạng nhìn hình đoán chữ. Nhìn bức tranh và chọn cách viết đúng. Nếu chọn sai, thẻ sẽ rung nhẹ và hiện đáp án đúng màu xanh. Bấm Tiếp tục để sang câu sau.",
+  "lo": "ແບບທີ 2: ເບິ່ງຮູບ ແລ້ວເລືອກຄຳທີ່ຂຽນຖືກ. ຖ້າຜິດ ຈະສະແດງຄຳຕອບທີ່ຖືກເປັນສີຂຽວ."
+ },
+ {
+  "id": "09-noi-the",
+  "title": "Dạng 3: Nối thẻ",
+  "vi": "Dạng nối thẻ. Chạm một thẻ bên trái, rồi chạm thẻ hợp với nó bên phải. Nối hết các cặp rồi bấm Kiểm tra.",
+  "lo": "ແບບທີ 3: ຈັບຄູ່ບັດ. ແຕະບັດເບື້ອງຊ້າຍ ແລ້ວແຕະບັດເບື້ອງຂວາທີ່ເຂົ້າຄູ່ກັນ."
+ },
+ {
+  "id": "10-nghe-chep",
+  "title": "Dạng 4: Nghe – chép",
+  "vi": "Dạng nghe chép. Bấm nút loa để nghe, nút con rùa để nghe chậm. Viết lại vào ô. Hàng phím bên dưới giúp gõ chữ có dấu: gõ xong một tiếng rồi chạm dấu, dấu sẽ tự đặt đúng chỗ.",
+  "lo": "ແບບທີ 4: ຟັງແລ້ວຂຽນ. ກົດລຳໂພງເພື່ອຟັງ, ກົດເຕົ່າເພື່ອຟັງຊ້າ. ໃຊ້ແຖວປຸ່ມລຸ່ມນີ້ເພື່ອໃສ່ເຄື່ອງໝາຍ."
+ },
+ {
+  "id": "12-bac-si",
+  "title": "Dạng 5: Bác sĩ chính tả",
+  "vi": "Dạng bác sĩ chính tả. Câu trong ô có lỗi sai. Hãy sửa tất cả lỗi ngay trong ô, rồi bấm Kiểm tra.",
+  "lo": "ແບບທີ 5: ໝໍແກ້ຄຳຜິດ. ແກ້ຄຳທີ່ຂຽນຜິດທັງໝົດໃນຫ້ອງ ແລ້ວກົດກວດ."
+ },
+ {
+  "id": "11-but-do",
+  "title": "Bút đỏ sửa lỗi",
+  "vi": "Khi viết sai, bút đỏ của cô sẽ gạch chữ sai và viết chữ đúng ngay bên cạnh, để bạn thấy mình sai ở đâu.",
+  "lo": "ເມື່ອຂຽນຜິດ, ປາກກາແດງຈະຂີດຄຳທີ່ຜິດ ແລະ ຂຽນຄຳທີ່ຖືກໃຫ້ເບິ່ງ."
+ },
+ {
+  "id": "13-doc-to",
+  "title": "Dạng 6: Đọc to và nói",
+  "vi": "Ở ải sáu có bài đọc to và nghe nhắc lại. Bấm micro rồi đọc thật rõ. Nếu máy chưa nghe được, bạn có thể bấm Không nói được lúc này.",
+  "lo": "ດ່ານ 6: ອ່ານອອກສຽງ. ກົດໄມ ແລ້ວອ່ານໃຫ້ຊັດ. ຖ້າເວົ້າບໍ່ໄດ້ ກົດ “ຂ້າມ”."
+ },
+ {
+  "id": "14-ket-qua",
+  "title": "Kết quả bài học",
+  "vi": "Làm xong bài, bạn thấy điểm, số sao, và danh sách câu cần xem lại. Đạt đủ điểm thì bấm Bài tiếp theo. Chưa đạt thì bấm Làm lại bài này.",
+  "lo": "ຈົບບົດ ຈະເຫັນຄະແນນ, ດາວ ແລະ ຂໍ້ທີ່ຄວນທົບທວນ. ຜ່ານແລ້ວກົດບົດຕໍ່ໄປ, ບໍ່ຜ່ານກົດເຮັດໃໝ່."
+ },
+ {
+  "id": "15-dang-xuat",
+  "title": "Đăng xuất",
+  "vi": "Muốn đăng xuất, bấm dấu chấm hỏi ở góc trên để mở trang Hướng dẫn. Ở phần Tài khoản, bấm Đăng xuất. Tiến độ học đã được lưu theo tài khoản của bạn.",
+  "lo": "ອອກຈາກລະບົບ: ກົດ “?” ມຸມເທິງ, ໄປທີ່ ບັນຊີ ແລ້ວກົດ “Đăng xuất”. ຄວາມຄືບໜ້າຖືກບັນທຶກໄວ້ແລ້ວ."
+ },
+ {
+  "id": "16-dang-nhap",
+  "title": "Đăng nhập lại",
+  "vi": "Lần sau, ở thẻ Đăng nhập, nhập email và mật khẩu rồi bấm Đăng nhập. Nếu quên mật khẩu, nhập email rồi bấm Quên mật khẩu, website sẽ gửi thư để bạn đặt mật khẩu mới.",
+  "lo": "ເທື່ອຕໍ່ໄປ: ໃສ່ອີເມວ ແລະ ລະຫັດ ແລ້ວກົດ “Đăng nhập”. ລືມລະຫັດ ກົດ “Quên mật khẩu?”."
+ },
+ {
+  "id": "17-giao-vien-dang-ky",
+  "title": "Giáo viên đăng ký",
+  "vi": "Giáo viên cũng đăng ký như vậy, nhưng chọn vai trò Giáo viên, viết tên và lời nhắn cho quản trị viên. Tài khoản sẽ ở trạng thái chờ duyệt.",
+  "lo": "ອາຈານ: ເລືອກບົດບາດ ອາຈານ, ຂຽນຊື່ ແລະ ຂໍ້ຄວາມເຖິງຜູ້ດູແລ. ບັນຊີຈະລໍຖ້າການອະນຸມັດ."
+ },
+ {
+  "id": "18-quan-tri",
+  "title": "Quản trị viên duyệt giáo viên",
+  "vi": "Quản trị viên bấm nút Quản trị viên ở cuối trang đăng nhập, nhập mật khẩu quản trị. Trong thẻ Chờ duyệt, xem tên và lời nhắn, rồi bấm Duyệt. Quản trị viên cũng có thể khoá hoặc xoá tài khoản.",
+  "lo": "ຜູ້ດູແລ: ກົດ “Quản trị viên”, ໃສ່ລະຫັດ. ໃນແຖບ “Chờ duyệt” ກົດ “Duyệt” ເພື່ອອະນຸມັດອາຈານ."
+ },
+ {
+  "id": "19-bang-giao-vien",
+  "title": "Bảng giáo viên",
+  "vi": "Sau khi được duyệt, giáo viên bấm Kiểm tra lại để vào Bảng giáo viên. Ở đây có danh sách học sinh, tìm theo tên, và xem ai đã làm bao nhiêu bài, được bao nhiêu sao.",
+  "lo": "ຫຼັງອະນຸມັດ: ອາຈານເຂົ້າ “Bảng giáo viên” ເບິ່ງລາຍຊື່ນັກຮຽນ, ຄົ້ນຫາ ແລະ ເບິ່ງຄະແນນ."
+ },
+ {
+  "id": "20-chi-tiet-hoc-sinh",
+  "title": "Xem kết quả từng học sinh",
+  "vi": "Chạm vào tên một học sinh để xem tiến độ của sáu mươi bài, những dạng bài em hay sai, và từng lần làm bài cùng các câu sai. Ở cuối trang, giáo viên có thể tải bảng điểm và danh sách câu sai về máy.",
+  "lo": "ກົດຊື່ນັກຮຽນ ເພື່ອເບິ່ງຄວາມຄືບໜ້າ, ຂໍ້ທີ່ຜິດ ແລະ ດາວໂຫຼດເປັນ Excel ໄດ້."
+ },
+ {
+  "id": "21-ket-thuc",
+  "title": "Chúc bạn học vui!",
+  "vi": "Vậy là xong! Hãy luyện mỗi ngày một chút để viết tiếng Việt thật đúng. Chúc bạn học vui!",
+  "lo": "ສຳເລັດແລ້ວ! ຝຶກທຸກມື້ໜ້ອຍໜຶ່ງ. ຂໍໃຫ້ຮຽນມ່ວນ!"
+ }
+]
