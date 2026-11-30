@@ -396,7 +396,24 @@
     a.download = name; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }
-  const floatLetters = () => `<div class="float-letters" aria-hidden="true">${["ă", "â", "đ", "ê", "ô", "ơ", "ư", "à", "á", "ả", "ã", "ạ"].map((c, i) => `<span style="--i:${i}">${c}</span>`).join("")}</div>`;
+  // Cảnh động phía sau trang đăng nhập: trời, mây, đồi, chữ bay, sticker chạy
+  const RUNNERS = ["st-trau", "st-vit", "st-tho", "st-voi", "st-ga", "st-rua"];
+  const FLYERS = ["st-ong", "st-chuon"];
+  const FACE_LEFT = new Set(["st-trau", "st-voi", "st-ga"]); // ảnh quay mặt trái -> lật lại cho đúng hướng chạy
+  const floatLetters = () => `<div class="scene" aria-hidden="true">
+      <span class="sun"></span>
+      <span class="cloud c1"></span><span class="cloud c2"></span><span class="cloud c3"></span>
+      <div class="float-letters">${["ă", "â", "đ", "ê", "ô", "ơ", "ư", "à", "á", "ả", "ã", "ạ"].map((c, i) => `<span style="--i:${i}">${c}</span>`).join("")}</div>
+      <svg class="hills" viewBox="0 0 400 100" preserveAspectRatio="none">
+        <path d="M0 55 C50 25 95 25 140 45 S230 70 280 42 S360 20 400 38 V100 H0Z" fill="#D6F0D0"/>
+        <path d="M0 75 C60 52 110 58 170 72 S290 88 340 66 S385 58 400 62 V100 H0Z" fill="#B5E3AE"/>
+      </svg>
+      ${["✦", "✧", "✦", "✧", "✦"].map((c, i) => `<span class="spark" style="--i:${i}">${c}</span>`).join("")}
+    </div>
+    <div class="parade" aria-hidden="true">
+      ${RUNNERS.map((n, i) => `<span class="runner${FACE_LEFT.has(n) ? " flip" : ""}" style="--i:${i}"><img src="images/${n}.webp" alt=""></span>`).join("")}
+      ${FLYERS.map((n, i) => `<span class="flyer" style="--i:${i}"><img src="images/${n}.webp" alt=""></span>`).join("")}
+    </div>`;
   const gameTop = () => `<header class="topbar"><span class="brand">VietLao<small>Việt – Lào</small></span><span style="margin-right:auto"></span><a class="icon-btn" href="#/huong-dan" aria-label="Hướng dẫn">${I.help}</a></header>`;
 
   function renderSplash() {

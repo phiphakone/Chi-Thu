@@ -29,3 +29,7 @@ Lá cờ Lào được vẽ bằng mã, nên không cần file ảnh.
 - Quy tắc bảo mật: `firestore.rules` (đã publish lên Firebase). Sửa file này thì phải dán lại vào Firebase console → Firestore → Rules → Publish.
 - Khi đưa web lên tên miền thật: Firebase console → Authentication → Settings → **Authorized domains** → thêm tên miền đó, nếu không sẽ không đăng nhập Google được.
 - Học sinh nên mở web bằng Chrome/Safari; mở trong Zalo/Messenger có thể không đăng nhập Google được.
+
+## Ảnh động trang đăng nhập
+- Prompt tạo sticker và ảnh nền: `prompt-anh-dong.md`. Lưu ảnh vào `images/goc/` đúng tên file, rồi chạy `python tools/make_stickers.py` (tự cắt nền xanh thành sticker trong suốt `images/st-*.webp`).
+- Hiện đang dùng tạm sticker cắt từ ảnh con vật cũ.

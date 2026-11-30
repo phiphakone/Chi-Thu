@@ -477,3 +477,76 @@ a.person:active { background: var(--ink-soft); }
 .email-form .linkish { justify-self: center; }
 .or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; }
 .or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+/* ---------- cảnh động trang đăng nhập ---------- */
+.gate { background: none; padding-bottom: 96px; }
+.gate.oli { background-image: none; }
+.gate-card { backdrop-filter: blur(2px); }
+.scene {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
+  background: linear-gradient(180deg, #E9E1FF 0%, #F6EEFF 38%, #FFF0E4 72%, #FFE6D2 100%);
+}
+.sun {
+  position: absolute; top: 7%; right: 9%; width: 86px; height: 86px; border-radius: 50%;
+  background: radial-gradient(circle at 40% 40%, #FFF3B0, #FFD45C 70%);
+  box-shadow: 0 0 0 14px rgba(255, 212, 92, .18), 0 0 0 30px rgba(255, 212, 92, .1);
+  animation: pulse 4s ease-in-out infinite;
+}
+@keyframes pulse { 50% { transform: scale(1.06); } }
+.cloud {
+  position: absolute; left: -160px; width: 120px; height: 38px; border-radius: 40px; background: #fff; opacity: .85;
+  animation: drift linear infinite;
+}
+.cloud::before, .cloud::after { content: ""; position: absolute; background: #fff; border-radius: 50%; }
+.cloud::before { width: 54px; height: 54px; left: 18px; top: -26px; }
+.cloud::after { width: 40px; height: 40px; left: 60px; top: -18px; }
+.cloud.c1 { top: 12%; animation-duration: 46s; animation-delay: -8s; }
+.cloud.c2 { top: 26%; transform: scale(.7); animation-duration: 62s; animation-delay: -30s; opacity: .7; }
+.cloud.c3 { top: 46%; transform: scale(.9); animation-duration: 54s; animation-delay: -44s; opacity: .6; }
+@keyframes drift { to { left: calc(100% + 160px); } }
+.scene .float-letters span { top: 105%; opacity: .16; }
+.hills { position: absolute; left: 0; bottom: 0; width: 100%; height: 150px; }
+.spark { position: absolute; color: #fff; font-size: 18px; text-shadow: 0 0 8px #C9B6FF; animation: twinkle 3s ease-in-out infinite; animation-delay: calc(var(--i) * -.7s); }
+.spark:nth-of-type(1) { top: 9%; left: 12%; }
+.spark:nth-of-type(2) { top: 20%; left: 70%; font-size: 14px; }
+.spark:nth-of-type(3) { top: 33%; left: 25%; font-size: 22px; }
+.spark:nth-of-type(4) { top: 15%; left: 45%; font-size: 12px; }
+.spark:nth-of-type(5) { top: 40%; left: 85%; }
+@keyframes twinkle { 50% { opacity: .2; transform: scale(.6) rotate(20deg); } }
+
+/* sticker chạy dưới đáy và bay trên trời */
+.parade { position: fixed; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
+.runner, .flyer { position: absolute; left: 0; will-change: transform; }
+.runner img, .flyer img {
+  display: block; width: 100%; height: auto;
+  filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 5px 4px rgba(75, 42, 140, .25));
+}
+.runner { bottom: 8px; width: 58px; animation: run calc(13s + var(--i) * 2.3s) linear infinite; animation-delay: calc(var(--i) * -4.1s); }
+.runner:nth-child(even) { width: 50px; bottom: 22px; }
+.runner img { animation: hop .42s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+.runner:nth-child(3) img { animation-name: bunny; animation-duration: .5s; }
+.runner:nth-child(6) { animation-duration: 34s; }
+.runner:nth-child(6) img { animation-duration: .9s; }
+@keyframes run { from { transform: translateX(-90px); } to { transform: translateX(calc(100vw + 90px)); } }
+@keyframes hop { from { transform: translateY(0) rotate(-4deg); } to { transform: translateY(-7px) rotate(4deg); } }
+@keyframes bunny { 0% { transform: translateY(0) scaleY(.92); } 100% { transform: translateY(-22px) scaleY(1.04); } }
+.flyer { top: 70px; width: 46px; animation: fly calc(16s + var(--i) * 6s) linear infinite; animation-delay: calc(var(--i) * -7s); }
+.flyer img { animation: buzz .25s ease-in-out infinite alternate; }
+@keyframes fly {
+  0% { transform: translate(-80px, 0); }
+  25% { transform: translate(25vw, 40px); }
+  50% { transform: translate(50vw, -10px); }
+  75% { transform: translate(75vw, 50px); }
+  100% { transform: translate(calc(100vw + 80px), 10px); }
+}
+@keyframes buzz { to { transform: translateY(-4px) rotate(6deg); } }
+@media (min-width: 700px) {
+  .runner { width: 76px; } .runner:nth-child(even) { width: 64px; }
+  .flyer { width: 56px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .parade, .scene .float-letters { display: none; }
+}
+
+.topbar { position: relative; z-index: 1; }
+.runner.flip img { scale: -1 1; }
