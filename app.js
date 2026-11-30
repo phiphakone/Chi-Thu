@@ -69,7 +69,7 @@
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const bi = (vi, lo) => `${esc(vi)}${lo ? `<span class="lo" lang="lo">${esc(lo)}</span>` : ""}`;
+  const bi = (vi, lo) => `${esc(vi)}${lo ? ` <span class="lo" lang="lo">${esc(lo)}</span>` : ""}`;
   const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const stars = (n, total = 3) => `<span class="stars" aria-label="${n}/${total} sao">${Array.from({ length: total }, (_, i) => `<span style="color:${i < n ? "var(--gold)" : "#DAD5E6"}">${I.star}</span>`).join("")}</span>`;
 
@@ -162,13 +162,32 @@
   const best = (l) => S.best[l.id];
   const passed = (l) => !!best(l) && best(l).pct >= l.ai.pass;
   const levelDone = (ai) => ai.lessons.every(passed);
-  const levelOpen = (ai) => S.teacher || ai.n === 1 || levelDone(DATA[ai.n - 2]);
+  const levelOpen = (ai) => (S.teacher && isStaff()) || ai.n === 1 || levelDone(DATA[ai.n - 2]);
   const starCount = (pct, pass) => (pct < pass ? 0 : pct >= 90 ? 3 : pct >= 75 ? 2 : 1);
   const totals = () => {
     let st = 0, pts = 0;
     Object.values(S.best).forEach((b) => { st += b.stars; pts += b.ok * 10; });
     return { st, pts };
   };
+  /* ---------------- tài khoản (cloud.js gửi sự kiện "vl-auth") ---------------- */
+  let AUTH; // undefined = đang tải; { user, admin, profile }
+  function role() {
+    if (!AUTH || !AUTH.user) return null;
+    if (AUTH.admin) return "admin";
+    const p = AUTH.profile;
+    if (!p) return null;
+    if (p.status === "blocked" || p.status === "rejected") return "blocked";
+    if (p.role === "teacher") return p.status === "active" ? "teacher" : "pending";
+    return "student";
+  }
+  function isStaff() { const r = role(); return r === "teacher" || r === "admin"; }
+  // chỉ học sinh mới gửi kết quả lên bảng điểm
+  const cloud = (fn, ...args) => { const c = window.VLCloud; if (c && role() === "student") c[fn](...args); };
+  function summary() {
+    const t = totals();
+    return { tongSao: t.st, tongDiem: t.pts, soBaiDaLam: Object.keys(S.best).length, soAiDaQua: DATA.filter(levelDone).length, best: S.best };
+  }
+
   function nextLesson() {
     for (const ai of DATA) {
       if (!levelOpen(ai)) break;
@@ -296,6 +315,7 @@
   const app = $("#app");
   let quiz = null; // phiên làm bài đang chạy
   let lastResult = null;
+  let lastStaff = "#/giao-vien";
 
   function go(hash) { if (location.hash === hash) route(); else location.hash = hash; }
   function route() {
@@ -303,6 +323,15 @@
     if (rec) { try { rec.abort(); } catch (e) {} }
     const [, view, id] = (location.hash.slice(1) || "/").split("/");
     window.scrollTo(0, 0);
+    if (view === "huong-dan") return renderGuide();
+    if (AUTH === undefined) return renderSplash();
+    if (!AUTH.user) { quiz = null; return renderWelcome(); }
+    const r = role();
+    if (!r) { quiz = null; return renderRolePick(); }
+    if (r === "pending" || r === "blocked") { quiz = null; return renderStatus(r); }
+    if (view === "giao-vien" && isStaff()) { quiz = null; lastStaff = "#/giao-vien"; return renderTeacher(); }
+    if (view === "quan-tri" && r === "admin") { quiz = null; lastStaff = "#/quan-tri"; return renderAdmin(); }
+    if (view === "hs" && id && isStaff()) { quiz = null; return renderStudentDetail(id); }
     if (view === "ai" && DATA[id - 1]) return renderLevel(DATA[id - 1]);
     if (view === "bai" && LESSONS[id]) {
       const l = LESSONS[id];
@@ -311,7 +340,6 @@
       return renderQuestion();
     }
     if (view === "ket-qua" && lastResult && lastResult.l.id === id) return renderResult();
-    if (view === "huong-dan") return renderGuide();
     quiz = null;
     renderHome();
   }
@@ -348,6 +376,291 @@
     </section>`;
   }
 
+  /* ---------------- tài khoản: đăng nhập, vai trò, giáo viên, quản trị ---------------- */
+  const AVATARS = ["con-voi", "con-trau", "con-ga", "con-tho", "con-ong", "con-cua", "con-rua", "con-ngua", "con-vit", "con-de", "con-bo", "con-ca"];
+  const ROLE_NAME = { student: ["Học sinh", "ນັກຮຽນ"], teacher: ["Giáo viên", "ອາຈານ"], admin: ["Quản trị viên", "ຜູ້ດູແລລະບົບ"] };
+  const isWebview = /FBAN|FBAV|Instagram|Line\/|Zalo|; wv\)|MicroMessenger|TikTok/i.test(navigator.userAgent);
+  const fmtTime = (ms) => (ms ? new Date(ms).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit", year: "numeric" }) : "–");
+  const personName = (p) => (p && (p.hoTen || `${p.ten || ""} ${p.ho || ""}`.trim())) || "";
+  function avatar(p, size = 44) {
+    const st = `width:${size}px;height:${size}px`;
+    if (p && p.avatar) return `<span class="ava" style="${st}"><img src="images/${esc(p.avatar)}.webp" alt=""></span>`;
+    if (p && p.photo) return `<span class="ava" style="${st}"><img src="${esc(p.photo)}" alt="" referrerpolicy="no-referrer"></span>`;
+    return `<span class="ava ava-letter" style="${st}">${esc(((p && (p.ten || p.name || p.email)) || "?").trim()[0] || "?").toUpperCase()}</span>`;
+  }
+  function download(name, rows) {
+    const csv = "﻿" + rows.map((r) => r.map((c) => `"${String(c == null ? "" : c).replace(/"/g, '""')}"`).join(",")).join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+  const floatLetters = () => `<div class="float-letters" aria-hidden="true">${["ă", "â", "đ", "ê", "ô", "ơ", "ư", "à", "á", "ả", "ã", "ạ"].map((c, i) => `<span style="--i:${i}">${c}</span>`).join("")}</div>`;
+  const gameTop = () => `<header class="topbar"><span class="brand">VietLao<small>Việt – Lào</small></span><span style="margin-right:auto"></span><a class="icon-btn" href="#/huong-dan" aria-label="Hướng dẫn">${I.help}</a></header>`;
+
+  function renderSplash() {
+    app.innerHTML = `<main class="gate oli">${floatLetters()}<div class="gate-card"><div class="spinner" aria-hidden="true"></div><p>Đang tải… <span class="lo" lang="lo">ກຳລັງໂຫຼດ…</span></p></div></main>`;
+  }
+
+  function renderWelcome() {
+    const err = AUTH && AUTH.error ? `<p class="err" role="alert">${bi("Không kết nối được. Kiểm tra mạng rồi thử lại. ", "ເຊື່ອມຕໍ່ບໍ່ໄດ້. ກວດເບິ່ງອິນເຕີເນັດ ແລ້ວລອງໃໝ່.")}</p>` : "";
+    app.innerHTML = `${gameTop()}
+      <main class="gate oli">${floatLetters()}
+        <div class="gate-card">
+          <div class="mascots" aria-hidden="true"><img src="images/con-voi.webp" alt=""><img src="images/con-trau.webp" alt=""><img src="images/con-ga.webp" alt=""></div>
+          <h1>Hành trình giải mã tiếng Việt</h1>
+          <p class="lo lo-title" lang="lo">ການເດີນທາງຖອດລະຫັດພາສາຫວຽດ</p>
+          <ul class="perks">
+            <li><b>6</b> ải phiêu lưu <span class="lo" lang="lo">ດ່ານ</span></li>
+            <li><b>60</b> thử thách <span class="lo" lang="lo">ບົດ</span></li>
+            <li><b>★</b> sưu tầm sao <span class="lo" lang="lo">ເກັບດາວ</span></li>
+          </ul>
+          ${isWebview ? `<p class="warn">${bi("Bạn đang mở trong ứng dụng chat. Hãy bấm ⋮ rồi chọn “Mở bằng trình duyệt” (Chrome/Safari) để đăng nhập.", "ກະລຸນາເປີດດ້ວຍ Chrome ຫຼື Safari ເພື່ອເຂົ້າສູ່ລະບົບ.")}</p>` : ""}
+          ${err}
+          <button type="button" class="btn google" id="signIn">
+            <svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.8 6.1C12.3 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.8c4.3-4 6.9-9.9 6.9-17.2z"/><path fill="#FBBC05" d="M10.4 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.9-4.7l-7.8-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.7-4.1-13.6-9.8l-7.8 6.1C6.6 42.6 14.6 48 24 48z"/></svg>
+            <span>Đăng nhập bằng Google <span class="lo" lang="lo">ເຂົ້າສູ່ລະບົບດ້ວຍ Google</span></span>
+          </button>
+          <p class="note">Mỗi email dùng cho một vai trò: học sinh hoặc giáo viên. <span class="lo" lang="lo">ອີເມວໜຶ່ງ ໃຊ້ໄດ້ໜຶ່ງບົດບາດ.</span></p>
+        </div>
+      </main>`;
+  }
+
+  let pick = { role: "student", avatar: "con-voi" };
+  function renderRolePick() {
+    const n = (AUTH.user.name || "").trim().split(/\s+/);
+    const ten0 = n[0] || "", ho0 = n.slice(1).join(" ");
+    app.innerHTML = `${gameTop()}
+      <main class="gate oli">${floatLetters()}
+        <form class="gate-card rolepick" id="rolePick" novalidate>
+          <h1>Bạn là ai? <span class="lo" lang="lo">ເຈົ້າແມ່ນໃຜ?</span></h1>
+          <p class="who">${esc(AUTH.user.email)}</p>
+          <div class="roles" role="radiogroup" aria-label="Vai trò">
+            <button type="button" class="role-card" data-role="student" role="radio" aria-checked="${pick.role === "student"}">
+              <img src="images/con-tho.webp" alt=""><b>Học sinh</b><span class="lo" lang="lo">ນັກຮຽນ</span><small>Nhà thám hiểm, vượt 6 ải</small>
+            </button>
+            <button type="button" class="role-card" data-role="teacher" role="radio" aria-checked="${pick.role === "teacher"}">
+              <img src="images/quyen-vo.webp" alt=""><b>Giáo viên</b><span class="lo" lang="lo">ອາຈານ</span><small>Theo dõi kết quả học sinh</small>
+            </button>
+          </div>
+          <p class="warn">${bi("Chỉ chọn được một lần. Email này sẽ không đổi sang vai trò khác được.", "ເລືອກໄດ້ເທື່ອດຽວ. ອີເມວນີ້ຈະປ່ຽນບົດບາດບໍ່ໄດ້.")}</p>
+          <label for="ten">Tên <span class="lo" lang="lo">· ຊື່</span></label>
+          <input id="ten" autocomplete="given-name" maxlength="40" value="${esc(ten0)}">
+          <label for="ho">Họ <span class="lo" lang="lo">· ນາມສະກຸນ</span></label>
+          <input id="ho" autocomplete="family-name" maxlength="40" value="${esc(ho0)}">
+          <div id="avaWrap" ${pick.role === "student" ? "" : "hidden"}>
+            <span class="label-like">Chọn nhân vật <span class="lo" lang="lo">· ເລືອກຕົວລະຄອນ</span></span>
+            <div class="ava-grid" role="radiogroup" aria-label="Nhân vật">
+              ${AVATARS.map((a) => `<button type="button" class="ava-pick" data-ava="${a}" role="radio" aria-checked="${pick.avatar === a}" aria-label="${a.replace("con-", "con ")}"><img src="images/${a}.webp" alt=""></button>`).join("")}
+            </div>
+          </div>
+          <div id="noteWrap" ${pick.role === "teacher" ? "" : "hidden"}>
+            <label for="loiNhan">Lời nhắn cho quản trị viên <span class="lo" lang="lo">· ຂໍ້ຄວາມເຖິງຜູ້ດູແລ</span></label>
+            <textarea id="loiNhan" rows="2" maxlength="200" placeholder="Ví dụ: Giảng viên Khoa Sư phạm, ĐH Hạ Long"></textarea>
+            <p class="note">Quản trị viên sẽ xem tên và lời nhắn rồi duyệt tài khoản giáo viên.</p>
+          </div>
+          <p class="err" id="pickErr" role="alert" hidden></p>
+          <button type="submit" class="btn primary" id="pickGo">${bi("Bắt đầu cuộc phiêu lưu", "ເລີ່ມການຜະຈົນໄພ")}</button>
+          <button type="button" class="linkish" id="signOut">Dùng email khác <span class="lo" lang="lo">· ໃຊ້ອີເມວອື່ນ</span></button>
+        </form>
+      </main>`;
+  }
+
+  function renderStatus(kind) {
+    const pending = kind === "pending";
+    app.innerHTML = `${gameTop()}
+      <main class="gate oli">${floatLetters()}
+        <div class="gate-card">
+          <div class="status-ico ${pending ? "" : "bad"}" aria-hidden="true">${pending ? "⏳" : I.lock}</div>
+          <h1>${pending ? "Đang chờ duyệt" : "Tài khoản đang bị khoá"}</h1>
+          <p class="lo lo-title" lang="lo">${pending ? "ກຳລັງລໍຖ້າການອະນຸມັດ" : "ບັນຊີຖືກລັອກ"}</p>
+          <p>${pending ? "Quản trị viên cần duyệt tài khoản giáo viên của bạn. Khi được duyệt, bấm “Kiểm tra lại”." : "Hãy liên hệ quản trị viên để được mở khoá."}</p>
+          <p class="who">${esc(AUTH.user.email)}</p>
+          ${pending ? `<button type="button" class="btn primary" id="recheck">${bi("Kiểm tra lại", "ກວດເບິ່ງອີກຄັ້ງ")}</button>` : ""}
+          <button type="button" class="linkish" id="signOut">Đăng xuất <span class="lo" lang="lo">· ອອກຈາກລະບົບ</span></button>
+        </div>
+      </main>`;
+  }
+
+  /* ---- bảng giáo viên ---- */
+  let roster = null, rosterQ = "", rosterSort = "recent";
+  const staffTop = (title, back = "#/") => `<header class="topbar"><a class="icon-btn" href="${back}" aria-label="Quay lại">${I.back}</a><span class="top-title">${title}</span><a class="icon-btn" href="#/huong-dan" aria-label="Hướng dẫn">${I.help}</a></header>`;
+  async function loadRoster(force) {
+    if (!roster || force) roster = await window.VLCloud.users();
+    return roster;
+  }
+  function dots(p) {
+    const b = (p && p.best) || {};
+    return DATA.map((ai) => `<div class="dotrow"><span>Ải ${ai.n}</span><i>${ai.lessons.map((l) => {
+      const x = b[l.id], cls = !x ? "" : x.pct >= ai.pass ? "ok" : "low";
+      return `<b class="${cls}" title="${esc(l.title)}${x ? `: ${x.pct}%` : ""}"></b>`;
+    }).join("")}</i></div>`).join("");
+  }
+  async function renderTeacher() {
+    app.innerHTML = `${staffTop(`Bảng giáo viên <span class="lo" lang="lo">ອາຈານ</span>`)}<main class="page dash"><p class="loading">Đang tải danh sách… <span class="lo" lang="lo">ກຳລັງໂຫຼດ…</span></p></main>`;
+    let list;
+    try { list = (await loadRoster(true)).filter((u) => u.role === "student"); }
+    catch (e) { $(".dash").innerHTML = `<p class="err">Không tải được dữ liệu (${esc(e.code || e.message)}).</p>`; return; }
+    if (!location.hash.startsWith("#/giao-vien")) return;
+    const active = list.filter((u) => u.soBaiDaLam > 0);
+    const avg = active.length ? Math.round(active.reduce((s, u) => s + (u.tongSao || 0), 0) / active.length) : 0;
+    $(".dash").innerHTML = `
+      <section class="kpis">
+        <div><b>${list.length}</b><span>học sinh</span></div>
+        <div><b>${active.length}</b><span>đã làm bài</span></div>
+        <div><b>${avg}</b><span>sao trung bình</span></div>
+      </section>
+      <div class="toolbar">
+        <input type="search" id="rq" placeholder="Tìm tên hoặc email…" value="${esc(rosterQ)}" aria-label="Tìm học sinh">
+        <select id="rsort" aria-label="Sắp xếp">
+          <option value="recent" ${rosterSort === "recent" ? "selected" : ""}>Mới hoạt động</option>
+          <option value="stars" ${rosterSort === "stars" ? "selected" : ""}>Nhiều sao nhất</option>
+          <option value="name" ${rosterSort === "name" ? "selected" : ""}>Theo tên</option>
+        </select>
+      </div>
+      <ul class="roster" id="roster"></ul>
+      <div class="exports">
+        <button type="button" class="btn" id="csvScores">${bi("Tải bảng điểm (Excel)", "ດາວໂຫຼດຄະແນນ")}</button>
+        <button type="button" class="btn" id="csvErrors">${bi("Tải danh sách câu sai (Excel)", "ດາວໂຫຼດຂໍ້ທີ່ຜິດ")}</button>
+      </div>`;
+    paintRoster();
+  }
+  function paintRoster() {
+    const el = $("#roster"); if (!el) return;
+    const q = rosterQ.toLowerCase();
+    let list = roster.filter((u) => u.role === "student" && (!q || `${personName(u)} ${u.email}`.toLowerCase().includes(q)));
+    list.sort(rosterSort === "stars" ? (a, b) => (b.tongSao || 0) - (a.tongSao || 0)
+      : rosterSort === "name" ? (a, b) => personName(a).localeCompare(personName(b), "vi")
+      : (a, b) => (b.capNhat || 0) - (a.capNhat || 0));
+    el.innerHTML = list.length ? list.map((u) => `<li><a class="person" href="#/hs/${esc(u.uid)}">
+        ${avatar(u)}
+        <span class="pinfo"><b>${esc(personName(u))}</b><small>${esc(u.email)}</small>
+          <span class="bar"><i style="width:${Math.round(((u.soBaiDaLam || 0) / 60) * 100)}%"></i></span>
+          <small>Qua ${u.soAiDaQua || 0}/6 ải · ${u.soBaiDaLam || 0}/60 bài · ${fmtTime(u.capNhat)}</small></span>
+        <span class="pstars">${I.star}${u.tongSao || 0}</span>
+        ${u.status === "blocked" ? `<span class="tag bad">Khoá</span>` : ""}
+      </a></li>`).join("") : `<li class="empty">Chưa có học sinh nào. <span class="lo" lang="lo">ຍັງບໍ່ມີນັກຮຽນ.</span></li>`;
+  }
+
+  async function renderStudentDetail(id) {
+    app.innerHTML = `${staffTop("Kết quả học sinh", lastStaff)}<main class="page dash"><p class="loading">Đang tải…</p></main>`;
+    let u, rs;
+    try { [u, rs] = await Promise.all([window.VLCloud.user(id), window.VLCloud.results(id)]); }
+    catch (e) { $(".dash").innerHTML = `<p class="err">Không tải được dữ liệu (${esc(e.code || e.message)}).</p>`; return; }
+    if (!location.hash.startsWith("#/hs/")) return;
+    if (!u) { $(".dash").innerHTML = `<p class="err">Không tìm thấy học sinh.</p>`; return; }
+    const wrongCount = {};
+    rs.forEach((r) => (r.cauSai || []).forEach((c) => { wrongCount[c.dang] = (wrongCount[c.dang] || 0) + 1; }));
+    const topWrong = Object.entries(wrongCount).sort((a, b) => b[1] - a[1]).slice(0, 4);
+    $(".dash").innerHTML = `
+      <section class="profile-head">${avatar(u, 64)}<div><h1>${esc(personName(u))}</h1><p>${esc(u.email)}</p><p>Đăng ký: ${fmtTime(u.ngayDangKy)}</p></div></section>
+      <section class="kpis">
+        <div><b>${u.soAiDaQua || 0}/6</b><span>ải đã qua</span></div>
+        <div><b>${u.soBaiDaLam || 0}</b><span>bài đã làm</span></div>
+        <div><b>${u.tongSao || 0}</b><span>sao</span></div>
+      </section>
+      <section class="card-sec"><h2>Tiến độ 60 bài</h2><div class="dots">${dots(u)}</div>
+        <p class="legend"><b class="ok"></b>Đạt <b class="low"></b>Chưa đạt <b></b>Chưa làm</p></section>
+      ${topWrong.length ? `<section class="card-sec"><h2>Dạng bài hay sai</h2><ul class="wrongtypes">${topWrong.map(([k, n]) => `<li><span>${esc(k)}</span><b>${n} câu</b></li>`).join("")}</ul></section>` : ""}
+      <section class="card-sec"><h2>Các lần làm bài (${rs.length})</h2>
+        ${rs.length ? `<ul class="attempts">${rs.slice(0, 60).map((r) => `<li><details>
+          <summary><span><b>Ải ${r.ai}, bài ${r.bai}</b> ${esc(r.tenBai || "")}<small>${fmtTime(r.lamLuc)}</small></span><em class="${r.phanTram >= ((DATA[r.ai - 1] || {}).pass || 0) ? "ok" : "low"}">${r.phanTram}%</em></summary>
+          ${(r.cauSai || []).length ? `<ol class="wrongs">${r.cauSai.map((c) => `<li><small>Câu ${c.cau} · ${esc(c.dang || "")}</small>${c.de ? `<div class="de">${esc(c.de)}</div>` : ""}<div>Học sinh: ${c.traLoi ? redPen(c.traLoi, c.dapAn) : "<i>(bỏ trống)</i>"}</div><div>Đáp án: <b>${esc(c.dapAn)}</b></div></li>`).join("")}</ol>` : `<p class="allok">Đúng hết! ${I.check}</p>`}
+        </details></li>`).join("")}</ul>` : `<p class="empty">Chưa làm bài nào.</p>`}
+      </section>
+      ${AUTH.admin ? adminActions(u) : ""}`;
+  }
+
+  async function exportScores() {
+    const list = (await loadRoster(true)).filter((u) => u.role === "student");
+    const lessons = DATA.flatMap((ai) => ai.lessons);
+    const rows = [["Họ tên", "Email", "Ải đã qua", "Bài đã làm", "Tổng sao", "Tổng điểm", "Cập nhật", ...lessons.map((l) => `Ải ${l.ai.n} - Bài ${l.n}`)]];
+    list.forEach((u) => rows.push([personName(u), u.email, u.soAiDaQua || 0, u.soBaiDaLam || 0, u.tongSao || 0, u.tongDiem || 0, fmtTime(u.capNhat),
+      ...lessons.map((l) => (u.best && u.best[l.id] ? u.best[l.id].pct : ""))]));
+    download("VietLao-bang-diem.csv", rows);
+  }
+  async function exportErrors() {
+    const [list, rs] = await Promise.all([loadRoster(true), window.VLCloud.allResults()]);
+    const by = Object.fromEntries(list.map((u) => [u.uid, u]));
+    const rows = [["Họ tên", "Email", "Ải", "Bài", "Tên bài", "Làm lúc", "Điểm %", "Câu", "Dạng", "Đề", "Đáp án", "Học sinh trả lời"]];
+    rs.sort((a, b) => (a.lamLuc || 0) - (b.lamLuc || 0)).forEach((r) => (r.cauSai || []).forEach((c) => {
+      const u = by[r.uid] || {};
+      rows.push([personName(u), u.email || "", r.ai, r.bai, r.tenBai, fmtTime(r.lamLuc), r.phanTram, c.cau, c.dang, c.de, c.dapAn, c.traLoi]);
+    }));
+    download("VietLao-cau-sai.csv", rows);
+  }
+
+  /* ---- quản trị ---- */
+  let adminTab = "pending";
+  function adminActions(u) {
+    const b = (act, label, cls = "") => `<button type="button" class="btn sm ${cls}" data-act="${act}" data-uid="${esc(u.uid)}">${label}</button>`;
+    const acts = [];
+    if (u.role === "teacher" && u.status === "pending") acts.push(b("approve", "Duyệt", "ok"), b("reject", "Từ chối", "danger"));
+    if (u.status === "active") acts.push(b("block", "Khoá", "danger"));
+    if (u.status === "blocked" || u.status === "rejected") acts.push(b("unblock", "Mở khoá"));
+    acts.push(b("delete", "Xoá tài khoản", "danger"));
+    return `<div class="acts">${acts.join("")}</div>`;
+  }
+  async function renderAdmin() {
+    app.innerHTML = `${staffTop(`Quản trị <span class="lo" lang="lo">ຜູ້ດູແລ</span>`)}<main class="page dash"><p class="loading">Đang tải…</p></main>`;
+    try { await loadRoster(true); }
+    catch (e) { $(".dash").innerHTML = `<p class="err">Không tải được dữ liệu (${esc(e.code || e.message)}).</p>`; return; }
+    if (!location.hash.startsWith("#/quan-tri")) return;
+    paintAdmin();
+  }
+  function paintAdmin() {
+    const el = $(".dash"); if (!el || !roster) return;
+    const groups = {
+      pending: roster.filter((u) => u.role === "teacher" && u.status === "pending"),
+      teacher: roster.filter((u) => u.role === "teacher" && u.status !== "pending"),
+      student: roster.filter((u) => u.role === "student"),
+    };
+    const tab = (k, label) => `<button type="button" role="tab" aria-selected="${adminTab === k}" data-tab="${k}">${label}<span class="count">${groups[k].length}</span></button>`;
+    const list = groups[adminTab];
+    el.innerHTML = `
+      <div class="tabs" role="tablist">${tab("pending", "Chờ duyệt")}${tab("teacher", "Giáo viên")}${tab("student", "Học sinh")}</div>
+      <ul class="roster admin-list">${list.length ? list.map((u) => `<li class="person">
+        ${avatar(u)}
+        <span class="pinfo"><b>${esc(personName(u))}</b><small>${esc(u.email)}</small>
+          <small>${ROLE_NAME[u.role] ? ROLE_NAME[u.role][0] : u.role} · ${{ active: "đang hoạt động", pending: "chờ duyệt", blocked: "đã khoá", rejected: "đã từ chối" }[u.status] || u.status} · ${fmtTime(u.ngayDangKy)}</small>
+          ${u.loiNhan ? `<span class="msg">“${esc(u.loiNhan)}”</span>` : ""}
+          ${u.role === "student" ? `<a href="#/hs/${esc(u.uid)}" class="linkish">Xem kết quả →</a>` : ""}
+          ${adminActions(u)}</span>
+      </li>`).join("") : `<li class="empty">Không có ai. <span class="lo" lang="lo">ບໍ່ມີ.</span></li>`}</ul>
+      <p class="note">Muốn thêm quản trị viên: Firebase console → Firestore → bộ sưu tập <b>admins</b> → thêm tài liệu có ID là email.</p>`;
+  }
+  async function adminDo(act, id) {
+    const u = (roster || []).find((x) => x.uid === id) || (await window.VLCloud.user(id));
+    if (!u) return;
+    const who = `${personName(u)} (${u.email})`;
+    try {
+      if (act === "approve") await window.VLCloud.setUser(id, { status: "active" });
+      if (act === "reject") { if (!confirm(`Từ chối tài khoản giáo viên của ${who}?`)) return; await window.VLCloud.setUser(id, { status: "rejected" }); }
+      if (act === "block") { if (!confirm(`Khoá tài khoản ${who}?`)) return; await window.VLCloud.setUser(id, { status: "blocked" }); }
+      if (act === "unblock") await window.VLCloud.setUser(id, { status: "active" });
+      if (act === "delete") {
+        if (!confirm(`Xoá hẳn tài khoản ${who} và toàn bộ kết quả? Không thể khôi phục.\nSau khi xoá, email này có thể đăng ký lại.`)) return;
+        await window.VLCloud.deleteUser(id);
+      }
+      toast("Đã cập nhật. · ອັບເດດແລ້ວ");
+      if (location.hash.startsWith("#/hs/")) return act === "delete" ? go("#/quan-tri") : renderStudentDetail(id);
+      await loadRoster(true); paintAdmin();
+    } catch (e) { toast(`Không thực hiện được (${esc(e.code || e.message)})`); }
+  }
+
+  function staffCard() {
+    const r = role();
+    if (r !== "teacher" && r !== "admin") return "";
+    return `<section class="staff-card">
+      <h3>${r === "admin" ? "Bạn là quản trị viên" : "Bạn là giáo viên"} <span class="lo" lang="lo">${r === "admin" ? "ຜູ້ດູແລລະບົບ" : "ອາຈານ"}</span></h3>
+      <div class="staff-links">
+        <a class="btn primary" href="#/giao-vien">${bi("Bảng giáo viên", "ເບິ່ງຜົນນັກຮຽນ")}</a>
+        ${r === "admin" ? `<a class="btn" href="#/quan-tri">${bi("Quản trị tài khoản", "ຈັດການບັນຊີ")}</a>` : ""}
+      </div>
+      <p class="note">Bạn có thể chơi thử các ải; kết quả của giáo viên không được tính vào bảng điểm.</p>
+    </section>`;
+  }
+
   function renderHome() {
     const nx = nextLesson();
     const started = Object.keys(S.best).length > 0;
@@ -357,11 +670,13 @@
       : `<span class="next-label">Bạn đã qua cả 6 ải. Làm lại bài bất kỳ để lấy thêm sao.</span>`;
     app.innerHTML = `${topbar()}
       <section class="hero oli">
+        <p class="hello">${avatar(AUTH.profile || AUTH.user, 34)} Xin chào, <b>${esc((AUTH.profile && AUTH.profile.ten) || AUTH.user.name || "bạn")}</b>! <span class="lo" lang="lo">ສະບາຍດີ</span></p>
         <h1>Hành trình giải mã tiếng Việt</h1>
         <p class="lo lo-title" lang="lo">ການເດີນທາງຖອດລະຫັດພາສາຫວຽດ</p>
         <p>Luyện viết đúng chính tả qua 6 ải. Mỗi ải có 10 bài ngắn, làm trên điện thoại chỉ vài phút.</p>
         ${cta}
       </section>
+      ${staffCard()}
       ${diagCard()}
       <section class="journey">
         <h2>Bản đồ 6 ải <span class="lo" lang="lo">ແຜນທີ່ 6 ດ່ານ</span></h2>
@@ -601,6 +916,15 @@
     const wasDone = levelDone(l.ai);
     if (!prev || pct > prev.pct) S.best[l.id] = { pct, ok, n, stars: stc, at: Date.now() };
     save();
+    const txt = (v) => (v == null ? "" : typeof v === "string" ? v : JSON.stringify(v)).slice(0, 300);
+    cloud("result", {
+      baiId: l.id, ai: l.ai.n, bai: l.n, tenBai: l.title, phanTram: pct, dung: ok, tongCau: n, sao: stc, lamLuc: Date.now(),
+      cauSai: results.map((r, i) => ({ r, i })).filter((x) => !x.r.ok).map(({ r, i }) => ({
+        cau: i + 1, dang: r.q.k || r.q.t, de: txt(r.q.p || r.q.say || r.q.read || r.q.pre || ""),
+        dapAn: txt(r.q.t === "match" ? r.q.pairs.map((x) => x.join(" → ")).join("; ") : r.q.a), traLoi: txt(r.given),
+      })),
+    });
+    cloud("summary", summary());
     lastResult = { l, ok, n, pct, stc, results, improved: !prev || pct > prev.pct, unlocked: !wasDone && levelDone(l.ai) && l.ai.n < 6 };
     quiz = null;
     go(`#/ket-qua/${l.id}`);
@@ -662,12 +986,17 @@
           <p class="lo" lang="lo">ເປີດສຽງເພື່ອຟັງສຽງອ່ານ. ຄວນໃຊ້ Chrome (Android) ຫຼື Safari (iPhone). ຢູ່ດ່ານ 6 ໃຫ້ອະນຸຍາດໃຊ້ໄມ. ການໃຫ້ຄະແນນສຽງໂດຍເຄື່ອງແມ່ນເພື່ອອ້າງອີງເທົ່ານັ້ນ, ອາຈານຈະເປັນຜູ້ຢືນຢັນ.</p>
           <button type="button" class="btn" id="testVoice" style="margin-top:6px">${bi("Thử giọng đọc", "ທົດລອງສຽງອ່ານ")}</button>
         </section>
-        <section>
+        ${AUTH && AUTH.user ? `<section>
+          <h2>Tài khoản <span class="lo" lang="lo">· ບັນຊີ</span></h2>
+          <p class="acct">${avatar(AUTH.profile || AUTH.user, 44)}<span><b>${esc(personName(AUTH.profile) || AUTH.user.name || "")}</b><br><small>${esc(AUTH.user.email)}</small><br><small>${role() && ROLE_NAME[role()] ? ROLE_NAME[role()].join(" · ") : ""}</small></span></p>
+          <button type="button" class="btn" id="signOut">${bi("Đăng xuất", "ອອກຈາກລະບົບ")}</button>
+        </section>` : ""}
+        ${isStaff() ? `<section>
           <h2>Dành cho giáo viên</h2>
           <label class="switch"><span>Mở tất cả các ải<br><span class="lo" lang="lo" style="color:var(--muted);font-size:14px">ເປີດທຸກດ່ານ (ສຳລັບອາຈານ)</span></span><input type="checkbox" id="teacher" ${S.teacher ? "checked" : ""}></label>
           <p style="font-size:14px;color:var(--muted)">Tiến độ được lưu trên máy này. <span class="lo" lang="lo">ຄວາມຄືບໜ້າຖືກບັນທຶກໄວ້ໃນເຄື່ອງນີ້.</span></p>
           <button type="button" class="btn danger" id="reset">${bi("Xoá toàn bộ tiến độ", "ລຶບຄວາມຄືບໜ້າທັງໝົດ")}</button>
-        </section>
+        </section>` : ""}
         <section>
           <p class="credit">Sản phẩm của đề tài nghiên cứu khoa học sinh viên “Xây dựng học liệu số hỗ trợ khắc phục lỗi chính tả tiếng Việt cho lưu học sinh Lào đang học tập tại Quảng Ninh theo hướng trải nghiệm trò chơi”, Khoa Sư phạm, Trường Đại học Hạ Long, năm học 2026–2027.</p>
           <p class="credit">Chủ nhiệm đề tài: Trần Thị Thu. Giảng viên hướng dẫn: TS. Bế Thị Thu Huyền.</p>
@@ -743,13 +1072,59 @@
     if (t.id === "next") { nextQuestion(); return; }
 
     if (t.id === "testVoice") { say("Xin chào! Chúc bạn học tiếng Việt thật vui.", false, "test"); return; }
+    if (t.id === "signIn") {
+      t.disabled = true;
+      window.VLCloud.signIn().catch((e2) => toast(bi(`Chưa đăng nhập được (${e2.code || e2.message}).`, "ເຂົ້າສູ່ລະບົບບໍ່ໄດ້."))).finally(() => { t.disabled = false; });
+      return;
+    }
+    if (t.id === "signOut") {
+      if (!confirm("Đăng xuất khỏi tài khoản này?\nອອກຈາກລະບົບບໍ?")) return;
+      window.VLCloud.signOut().then(() => { S = { best: {} }; save(); roster = null; go("#/"); });
+      return;
+    }
+    if (t.id === "recheck") { t.disabled = true; window.VLCloud.refresh().finally(() => { t.disabled = false; if (role() === "pending") toast(bi("Vẫn đang chờ duyệt.", "ຍັງລໍຖ້າຢູ່.")); }); return; }
+    if (t.dataset.role && t.closest("#rolePick")) {
+      pick.role = t.dataset.role;
+      $$(".role-card").forEach((c) => c.setAttribute("aria-checked", c === t));
+      $("#avaWrap").hidden = pick.role !== "student";
+      $("#noteWrap").hidden = pick.role !== "teacher";
+      return;
+    }
+    if (t.dataset.ava) { pick.avatar = t.dataset.ava; $$(".ava-pick").forEach((c) => c.setAttribute("aria-checked", c === t)); return; }
+    if (t.dataset.tab) { adminTab = t.dataset.tab; paintAdmin(); return; }
+    if (t.dataset.act && t.dataset.uid) { adminDo(t.dataset.act, t.dataset.uid); return; }
+    if (t.id === "csvScores" || t.id === "csvErrors") {
+      t.disabled = true;
+      (t.id === "csvScores" ? exportScores() : exportErrors()).catch((e2) => toast(`Không tải được (${esc(e2.code || e2.message)})`)).finally(() => { t.disabled = false; });
+      return;
+    }
     if (t.id === "reset") {
-      if (confirm("Xoá toàn bộ tiến độ trên máy này?\nລຶບຄວາມຄືບໜ້າທັງໝົດບໍ?")) { S = { best: {} }; save(); toast("Đã xoá tiến độ. · ລຶບແລ້ວ"); }
+      if (confirm("Xoá toàn bộ tiến độ trên máy này?\nລຶບຄວາມຄືບໜ້າທັງໝົດບໍ?")) { S = { best: {}, uid: S.uid, teacher: S.teacher }; save(); toast("Đã xoá tiến độ. · ລຶບແລ້ວ"); }
       return;
     }
   });
 
+  app.addEventListener("submit", (e) => {
+    if (e.target.id !== "rolePick") return;
+    e.preventDefault();
+    const clean = (v) => v.normalize("NFC").replace(/\s+/g, " ").trim();
+    const ten = clean($("#ten").value), ho = clean($("#ho").value), loiNhan = clean($("#loiNhan").value).slice(0, 200);
+    const err = $("#pickErr");
+    if (!ten || !ho) {
+      err.innerHTML = bi("Hãy viết đủ tên và họ.", "ກະລຸນາຂຽນຊື່ ແລະ ນາມສະກຸນໃຫ້ຄົບ.");
+      err.hidden = false; (ten ? $("#ho") : $("#ten")).focus(); return;
+    }
+    const rn = ROLE_NAME[pick.role];
+    if (!confirm(`Đăng ký email ${AUTH.user.email} là ${rn[0].toUpperCase()}?\nSau này không đổi được.\nລົງທະບຽນເປັນ ${rn[1]}? ປ່ຽນບໍ່ໄດ້.`)) return;
+    const b = $("#pickGo"); b.disabled = true;
+    window.VLCloud.createProfile({ role: pick.role, ten, ho, avatar: pick.role === "student" ? pick.avatar : "", loiNhan: pick.role === "teacher" ? loiNhan : "" })
+      .catch((e2) => { err.textContent = `Chưa lưu được (${e2.code || e2.message}).`; err.hidden = false; b.disabled = false; });
+  });
+
+  app.addEventListener("input", (e) => { if (e.target.id === "rq") { rosterQ = e.target.value; paintRoster(); } });
+
   app.addEventListener("change", (e) => {
+    if (e.target.id === "rsort") { rosterSort = e.target.value; paintRoster(); return; }
     if (e.target.id === "teacher") { S.teacher = e.target.checked; save(); toast(S.teacher ? "Đã mở tất cả các ải. · ເປີດທຸກດ່ານແລ້ວ" : "Đã khoá lại theo tiến độ. · ລັອກຄືນແລ້ວ"); }
   });
 
@@ -823,6 +1198,26 @@
       $("#self").hidden = false;
     }
   }
+
+  /* nhận trạng thái đăng nhập từ cloud.js */
+  function onAuth(st) {
+    if (st && !st.user && st.error) {
+      try { const c = JSON.parse(localStorage.getItem("vietlao.auth")); if (c && c.user) st = { ...c, offline: true }; } catch (e) {}
+    }
+    AUTH = st || { user: null };
+    if (AUTH.user) {
+      if (S.uid !== AUTH.user.uid) S = { best: {}, uid: AUTH.user.uid };
+      const cb = (AUTH.profile && AUTH.profile.best) || {};
+      Object.entries(cb).forEach(([id, b]) => { if (LESSONS[id] && (!S.best[id] || b.pct > S.best[id].pct)) S.best[id] = b; });
+      const ahead = Object.keys(S.best).some((id) => !cb[id] || S.best[id].pct > cb[id].pct);
+      save();
+      if (ahead && !AUTH.offline) cloud("summary", summary());
+    }
+    if (!quiz) route();
+  }
+  window.addEventListener("vl-auth", (e) => onAuth(e.detail));
+  // không tải được Firebase (mất mạng): dùng tài khoản đã lưu trong máy
+  setTimeout(() => { if (AUTH === undefined) onAuth({ user: null, error: "timeout" }); }, 12000);
 
   route();
 })();

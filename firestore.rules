@@ -1,0 +1,54 @@
+rules_version = '2';
+// VietLao – đăng nhập Google; mỗi email một vai trò.
+//  - Học sinh: tự tạo hồ sơ (role student, active), ghi tiến độ và kết quả của mình.
+//  - Giáo viên: tự tạo hồ sơ ở trạng thái "pending"; khi quản trị viên duyệt (active) thì xem được mọi học sinh.
+//  - Quản trị viên: email có tài liệu trong admins/{email} (tạo trong Firebase console); duyệt, khoá, xoá tài khoản.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
+    function email() { return request.auth.token.email.lower(); }
+    function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(email())); }
+    function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function isTeacher() {
+      return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && me().role == 'teacher' && me().status == 'active';
+    }
+    function isStaff() { return isTeacher() || isAdmin(); }
+    function validName(d) {
+      return d.ten is string && d.ten.size() > 0 && d.ten.size() <= 40
+        && d.ho is string && d.ho.size() > 0 && d.ho.size() <= 40;
+    }
+
+    match /admins/{adminEmail} {
+      allow read: if signedIn() && email() == adminEmail;
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isStaff());
+      // chọn vai trò một lần
+      allow create: if signedIn() && request.auth.uid == uid && validName(request.resource.data)
+        && request.resource.data.email == request.auth.token.email
+        && ((request.resource.data.role == 'student' && request.resource.data.status == 'active')
+          || (request.resource.data.role == 'teacher' && request.resource.data.status == 'pending'));
+      // tự cập nhật tiến độ nhưng không được đổi vai trò, trạng thái, email
+      allow update: if (signedIn() && request.auth.uid == uid && validName(request.resource.data)
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'status', 'email']))
+        || isAdmin();
+      allow delete: if isAdmin();
+
+      match /results/{rid} {
+        allow read: if signedIn() && (request.auth.uid == uid || isStaff());
+        allow create, update: if signedIn() && request.auth.uid == uid
+          && get(/databases/$(database)/documents/users/$(uid)).data.role == 'student'
+          && get(/databases/$(database)/documents/users/$(uid)).data.status == 'active'
+          && request.resource.data.phanTram is int;
+        allow delete: if isAdmin();
+      }
+    }
+
+    // giáo viên / quản trị tải toàn bộ câu sai (collection group)
+    match /{path=**}/results/{rid} {
+      allow read: if isStaff();
+    }
+  }
+}
