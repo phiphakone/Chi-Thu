@@ -3,7 +3,7 @@
    users/{uid}/results/{id}  từng lần làm bài + câu sai
    admins/{email}            email nào có tài liệu ở đây là quản trị viên (tạo trong Firebase console)
    Kết quả bài làm được giữ trong máy khi mất mạng và gửi lại sau. */
-import { firebaseConfig } from "./firebase-config.js?v=17";
+import { firebaseConfig } from "./firebase-config.js?v=19";
 
 const SDK = "https://www.gstatic.com/firebasejs/13.4.0/";
 // Tài khoản quản trị (Firebase → Authentication → Users). Mật khẩu do quản trị viên tự đặt, không nằm trong mã.
@@ -42,6 +42,7 @@ async function init() {
   const app = window.__fa(firebaseConfig);
   auth = A.getAuth(app);
   db = F.getFirestore(app);
+  api.content().then((c) => window.dispatchEvent(new CustomEvent("vl-content", { detail: c }))).catch((e) => console.warn("VietLao: chưa tải được học liệu", e));
   try { await A.getRedirectResult(auth); } catch (e) { console.warn(e); }
   A.onAuthStateChanged(auth, (user) => load(user).catch((e) => { console.warn(e); emit({ user: null, error: e.code || String(e) }); }));
 }
@@ -142,7 +143,28 @@ const api = {
   async addAssignment(a) {
     await F.addDoc(F.collection(db, "assignments"), { ...a, by: auth.currentUser.uid, taoLuc: F.serverTimestamp() });
   },
-  async deleteAssignment(id) { await F.deleteDoc(F.doc(db, "assignments", id)); },
+  async deleteAssignment(id) {
+    const s = await F.getDocs(F.collection(db, "assignments", id, "subs"));
+    await Promise.all(s.docs.map((d) => F.deleteDoc(d.ref)));
+    await F.deleteDoc(F.doc(db, "assignments", id));
+  },
+  /* bài tự soạn: assignments/{id}/subs/{uid} = { uid, name, answers[], diem, tongTN, nopLuc, nhanXet, diemGV } */
+  async mySub(aid) { const d = await F.getDoc(F.doc(db, "assignments", aid, "subs", uid())); return d.exists() ? plain(d.data()) : null; },
+  async submitHw(aid, data) {
+    await F.setDoc(F.doc(db, "assignments", aid, "subs", uid()), { ...data, uid: uid(), nopLuc: F.serverTimestamp() });
+  },
+  async subs(aid) {
+    const s = await F.getDocs(F.collection(db, "assignments", aid, "subs"));
+    return s.docs.map((d) => ({ uid: d.id, ...plain(d.data()) }));
+  },
+  async gradeSub(aid, sid, patch) { await F.updateDoc(F.doc(db, "assignments", aid, "subs", sid), { ...patch, chamLuc: F.serverTimestamp() }); },
+  /* học liệu đã sửa: content/{lessonId} = { title, qsJson, capNhat, by } (không có = dùng bản gốc data.js) */
+  async content() {
+    const s = await F.getDocs(F.collection(db, "content"));
+    return Object.fromEntries(s.docs.map((d) => [d.id, plain(d.data())]));
+  },
+  async saveLesson(id, data) { await F.setDoc(F.doc(db, "content", id), { ...data, by: auth.currentUser.email || "", capNhat: F.serverTimestamp() }); },
+  async resetLesson(id) { await F.deleteDoc(F.doc(db, "content", id)); },
   /* chỉ quản trị */
   async setUser(id, patch) { await F.updateDoc(F.doc(db, "users", id), patch); },
   async deleteUser(id) {

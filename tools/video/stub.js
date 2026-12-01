@@ -20,7 +20,14 @@
     { id: "a1", by: "t1", byName: "Nguyễn Thị Lan", lessons: L.filter((l) => l.ai === 2).slice(0, 4).map((l) => l.id), toAll: true, to: [], han: now + 50 * H, loiNhan: "Các em làm xong trước thứ Sáu nhé!", taoLuc: now - 3 * H },
     { id: "a2", by: "t1", byName: "Nguyễn Thị Lan", lessons: L.slice(0, 3).map((l) => l.id), toAll: false, to: ["s1", "s3"], han: now - 10 * H, loiNhan: "", taoLuc: now - 40 * H },
   ];
-  const D = (window.__demo = Object.assign({ state: { user: null }, asg, students, teacher, results, bestUpTo }, window.__demoCfg || {}));
+  asg.unshift({ id: "h1", kind: "custom", by: "t1", byName: "Nguyễn Thị Lan", title: "Bài tập về nhà tuần 3", lessons: [], toAll: true, to: [], han: now + 30 * H, loiNhan: "", taoLuc: now - 1 * H,
+    questions: [
+      { t: "mc", q: "Từ nào viết đúng chính tả?", o: ["quả cam", "qủa cam", "quả kam", "qua cam"], a: 0 },
+      { t: "mc", q: "Chọn từ có dấu ngã:", o: ["mủ", "mũ", "mù", "mú"], a: 1 },
+      { t: "essay", q: "Hãy viết đoạn văn 3–5 câu giới thiệu về gia đình em." },
+    ] });
+  const subs = { h1: { s1: { uid: "s1", name: "Khamla Sisavath", answers: [0, 0, "Gia đình em có bốn người. Bố em là nông dân. Mẹ em nấu ăn rất ngon. Em yêu gia đình em."], diem: 1, tongTN: 2, nopLuc: now - 0.5 * H } } };
+  const D = (window.__demo = Object.assign({ state: { user: null }, asg, subs, students, teacher, results, bestUpTo }, window.__demoCfg || {}));
   if (typeof D.initial === "function") D.initial = D.initial(D);
   const emit = (s) => { D.state = s; window.dispatchEvent(new CustomEvent("vl-auth", { detail: s })); };
   D.emit = emit;
@@ -49,6 +56,14 @@
     async assignments(staff) { await wait(200); const me = D.state.user && D.state.user.uid; return staff ? D.asg : D.asg.filter((a) => a.toAll || a.to.includes(me)); },
     async addAssignment(a) { await wait(300); D.asg.unshift({ ...a, id: "a" + Date.now(), by: D.state.user.uid, taoLuc: Date.now() }); },
     async deleteAssignment(id) { await wait(200); D.asg = D.asg.filter((a) => a.id !== id); },
+    async mySub(aid) { return (D.subs[aid] || {})[D.state.user.uid] || null; },
+    async submitHw(aid, data) { await wait(300); (D.subs[aid] = D.subs[aid] || {})[D.state.user.uid] = { ...data, uid: D.state.user.uid, nopLuc: Date.now() }; },
+    async subs(aid) { await wait(150); return Object.values(D.subs[aid] || {}); },
+    async content() { return D.content || {}; },
+    async saveLesson(id, data) { await wait(300); (D.content = D.content || {})[id] = { ...data, capNhat: Date.now() }; },
+    async resetLesson(id) { await wait(200); delete (D.content || {})[id]; },
+    async gradeSub(aid, sid, patch) { await wait(300); Object.assign(D.subs[aid][sid], patch, { chamLuc: Date.now() }); },
   };
   setTimeout(() => emit(D.initial || { user: null }), 300);
+  if (D.content) setTimeout(() => window.dispatchEvent(new CustomEvent("vl-content", { detail: D.content })), 500);
 })();

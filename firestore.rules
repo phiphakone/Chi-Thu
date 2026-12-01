@@ -56,13 +56,34 @@ service cloud.firestore {
       allow read: if isStaff();
     }
 
+    // Học liệu đã sửa (ghi đè bản gốc data.js): ai cũng đọc được, chỉ quản trị viên sửa
+    match /content/{lid} {
+      allow read: if true;
+      allow create, update: if isAdmin() && request.resource.data.qsJson is string && request.resource.data.qsJson.size() < 200000;
+      allow delete: if isAdmin();
+    }
+
     // Bài được giao: giáo viên/quản trị tạo; học sinh chỉ đọc bài giao cho cả lớp hoặc cho chính mình
     match /assignments/{aid} {
       allow read: if isStaff() || (signedIn() && (resource.data.toAll == true || request.auth.uid in resource.data.to));
       allow create: if isStaff() && request.resource.data.by == request.auth.uid
-        && request.resource.data.lessons is list && request.resource.data.lessons.size() > 0 && request.resource.data.lessons.size() <= 60
+        && request.resource.data.lessons is list && request.resource.data.lessons.size() <= 60
+        && request.resource.data.get('questions', []) is list && request.resource.data.get('questions', []).size() <= 50
+        && (request.resource.data.lessons.size() > 0 || request.resource.data.get('questions', []).size() > 0)
         && request.resource.data.toAll is bool && request.resource.data.to is list;
       allow update, delete: if isAdmin() || (isTeacher() && resource.data.by == request.auth.uid);
+
+      // Bài nộp của học sinh cho bài tự soạn: học sinh chỉ ghi bài của mình (trước khi được chấm); giáo viên chấm & nhận xét
+      match /subs/{sid} {
+        allow read: if isStaff() || (signedIn() && request.auth.uid == sid);
+        allow create, update: if signedIn() && request.auth.uid == sid
+          && (get(/databases/$(database)/documents/assignments/$(aid)).data.toAll == true
+              || request.auth.uid in get(/databases/$(database)/documents/assignments/$(aid)).data.to)
+          && !request.resource.data.keys().hasAny(['nhanXet', 'diemGV', 'chamLuc'])
+          && (resource == null || !resource.data.keys().hasAny(['nhanXet', 'diemGV', 'chamLuc']));
+        allow update: if isStaff() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nhanXet', 'diemGV', 'chamLuc']);
+        allow delete: if isStaff();
+      }
     }
   }
 }
