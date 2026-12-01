@@ -16,7 +16,11 @@
       { cau: 5, dang: "Bác sĩ chính tả", de: "Em đi hoc.", dapAn: "Em đi học.", traLoi: "Em đi hoc." }] },
     { id: "r2", ai: 1, bai: 2, tenBai: L[1] ? L[1].title : "", phanTram: 88, lamLuc: now - 20 * H, cauSai: [{ cau: 4, dang: "Điền từ", de: "Trời nắng, em đội ... khi ra ngoài.", dapAn: "mũ", traLoi: "mủ" }] },
   ];
-  const D = (window.__demo = Object.assign({ state: { user: null }, students, teacher, results, bestUpTo }, window.__demoCfg || {}));
+  const asg = [
+    { id: "a1", by: "t1", byName: "Nguyễn Thị Lan", lessons: L.filter((l) => l.ai === 2).slice(0, 4).map((l) => l.id), toAll: true, to: [], han: now + 50 * H, loiNhan: "Các em làm xong trước thứ Sáu nhé!", taoLuc: now - 3 * H },
+    { id: "a2", by: "t1", byName: "Nguyễn Thị Lan", lessons: L.slice(0, 3).map((l) => l.id), toAll: false, to: ["s1", "s3"], han: now - 10 * H, loiNhan: "", taoLuc: now - 40 * H },
+  ];
+  const D = (window.__demo = Object.assign({ state: { user: null }, asg, students, teacher, results, bestUpTo }, window.__demoCfg || {}));
   if (typeof D.initial === "function") D.initial = D.initial(D);
   const emit = (s) => { D.state = s; window.dispatchEvent(new CustomEvent("vl-auth", { detail: s })); };
   D.emit = emit;
@@ -42,6 +46,9 @@
     async allResults() { return results.map((r) => ({ ...r, uid: "s1" })); },
     async setUser(id, patch) { await wait(300); if (id === "t1" && patch.status === "active") D.approved = true; },
     async deleteUser() {},
+    async assignments(staff) { await wait(200); const me = D.state.user && D.state.user.uid; return staff ? D.asg : D.asg.filter((a) => a.toAll || a.to.includes(me)); },
+    async addAssignment(a) { await wait(300); D.asg.unshift({ ...a, id: "a" + Date.now(), by: D.state.user.uid, taoLuc: Date.now() }); },
+    async deleteAssignment(id) { await wait(200); D.asg = D.asg.filter((a) => a.id !== id); },
   };
   setTimeout(() => emit(D.initial || { user: null }), 300);
 })();

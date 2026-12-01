@@ -333,16 +333,18 @@
     if (r === "pending" || r === "blocked") { quiz = null; return renderStatus(r); }
     if (view === "giao-vien" && isStaff()) { quiz = null; lastStaff = "#/giao-vien"; return renderTeacher(); }
     if (view === "quan-tri" && r === "admin") { quiz = null; lastStaff = "#/quan-tri"; return renderAdmin(); }
+    if (view === "giao-bai" && isStaff()) { quiz = null; return renderAssign(); }
     if (view === "hs" && id && isStaff()) { quiz = null; return renderStudentDetail(id); }
     if (view === "ai" && DATA[id - 1]) return renderLevel(DATA[id - 1]);
     if (view === "bai" && LESSONS[id]) {
       const l = LESSONS[id];
-      if (!levelOpen(l.ai)) return go(`#/ai/${l.ai.n}`);
+      if (!levelOpen(l.ai) && !isAssigned(l.id)) return go(`#/ai/${l.ai.n}`);
       if (!quiz || quiz.l !== l) startQuiz(l);
       return renderQuestion();
     }
     if (view === "ket-qua" && lastResult && lastResult.l.id === id) return renderResult();
     quiz = null;
+    if (r === "student" && !AUTH.offline && Date.now() - asgAt > 120000) loadAsg();
     renderHome();
   }
   window.addEventListener("hashchange", route);
@@ -563,7 +565,7 @@
   }
 
   /* ---- bảng giáo viên ---- */
-  let roster = null, rosterQ = "", rosterSort = "recent";
+  let roster = null, rosterQ = "", rosterSort = "recent", teacherTab = "hs", asgList = null;
   const staffTop = (title, back = "#/") => `<header class="topbar"><a class="icon-btn" href="${back}" aria-label="Quay lại">${I.back}</a><span class="top-title">${title}</span><a class="icon-btn" href="#/huong-dan" aria-label="Hướng dẫn">${I.help}</a></header>`;
   async function loadRoster(force) {
     if (!roster || force) roster = await window.VLCloud.users();
@@ -578,13 +580,27 @@
   }
   async function renderTeacher() {
     app.innerHTML = `${staffTop(`Bảng giáo viên <span class="lo" lang="lo">ອາຈານ</span>`)}<main class="page dash"><p class="loading">Đang tải danh sách… <span class="lo" lang="lo">ກຳລັງໂຫຼດ…</span></p></main>`;
-    let list;
-    try { list = (await loadRoster(true)).filter((u) => u.role === "student"); }
+    try { [, asgList] = await Promise.all([loadRoster(true), window.VLCloud.assignments(true)]); }
     catch (e) { $(".dash").innerHTML = `<p class="err">Không tải được dữ liệu (${esc(e.code || e.message)}).</p>`; return; }
     if (!location.hash.startsWith("#/giao-vien")) return;
+    paintTeacher();
+  }
+  function paintTeacher() {
+    const el = $(".dash"); if (!el || !roster) return;
+    const list = roster.filter((u) => u.role === "student");
+    const ttab = (k, label, n) => `<button type="button" role="tab" aria-selected="${teacherTab === k}" data-ttab="${k}">${label}<span class="count">${n}</span></button>`;
+    const tabs = `<div class="tabs two" role="tablist">${ttab("hs", "Học sinh", list.length)}${ttab("bt", "Bài đã giao", (asgList || []).length)}</div>`;
+    if (teacherTab === "bt") {
+      const studs = list.filter((u) => u.status !== "blocked");
+      el.innerHTML = `${tabs}
+        <a class="btn primary asg-new" href="#/giao-bai"><span>＋ Giao bài mới</span><span class="lo" lang="lo">ມອບໝາຍບົດໃໝ່</span></a>
+        <ul class="asg-list">${(asgList || []).length ? asgList.map((a) => asgStaffCard(a, studs)).join("")
+          : `<li class="empty">Chưa giao bài nào. Bấm “Giao bài mới” để chọn bài cho học sinh. <span class="lo" lang="lo">ຍັງບໍ່ໄດ້ມອບໝາຍບົດ.</span></li>`}</ul>`;
+      return;
+    }
     const active = list.filter((u) => u.soBaiDaLam > 0);
     const avg = active.length ? Math.round(active.reduce((s, u) => s + (u.tongSao || 0), 0) / active.length) : 0;
-    $(".dash").innerHTML = `
+    el.innerHTML = `${tabs}
       <section class="kpis">
         <div><b>${list.length}</b><span>học sinh</span></div>
         <div><b>${active.length}</b><span>đã làm bài</span></div>
@@ -620,6 +636,125 @@
         <span class="pstars">${I.star}${u.tongSao || 0}</span>
         ${u.status === "blocked" ? `<span class="tag bad">Khoá</span>` : ""}
       </a></li>`).join("") : `<li class="empty">Chưa có học sinh nào. <span class="lo" lang="lo">ຍັງບໍ່ມີນັກຮຽນ.</span></li>`;
+  }
+
+  /* ---- giao bài ---- */
+  const passIn = (b, l) => !!b && b.pct >= l.ai.pass;
+  const asgLessons = (a) => (a.lessons || []).map((id) => LESSONS[id]).filter(Boolean);
+  const asgFor = (a, u) => a.toAll || (a.to || []).includes(u.uid);
+  const fmtDay = (ms) => { const d = new Date(ms); return `${d.getDate()}/${d.getMonth() + 1}`; };
+  const isLate = (a) => !!a.han && Date.now() > a.han;
+  function lessonsLabel(ls) {
+    if (ls.length === 1) return `Ải ${ls[0].ai.n} · Bài ${ls[0].n}: ${esc(ls[0].title)}`;
+    const g = {};
+    ls.forEach((l) => (g[l.ai.n] = g[l.ai.n] || []).push(l.n));
+    return Object.entries(g).map(([n, b]) => (b.length === 10 ? `Cả ải ${n}` : `Ải ${n}: bài ${b.sort((x, y) => x - y).join(", ")}`)).join(" · ");
+  }
+  function asgStaffCard(a, studs) {
+    const ls = asgLessons(a);
+    const doneOf = (u) => ls.filter((l) => passIn((u.best || {})[l.id], l)).length;
+    const who = studs.filter((u) => asgFor(a, u)).map((u) => ({ u, d: doneOf(u) })).sort((x, y) => y.d - x.d);
+    const full = who.filter((x) => x.d === ls.length).length;
+    const mine = AUTH.admin || a.by === AUTH.user.uid;
+    return `<li class="asg-t">
+      <div class="asg-head"><b>${lessonsLabel(ls)}</b><span class="asg-due ${isLate(a) ? "late" : ""}">${a.han ? `Hạn ${fmtDay(a.han)}` : "Không hạn"}</span></div>
+      <small>${a.toAll ? "Cả lớp" : `${who.length} học sinh`} · ${ls.length} bài · ${esc(a.byName || "")} · ${fmtTime(a.taoLuc)}</small>
+      ${a.loiNhan ? `<p class="asg-msg">“${esc(a.loiNhan)}”</p>` : ""}
+      <div class="asg-prog"><span class="bar"><i style="width:${who.length ? (full / who.length) * 100 : 0}%"></i></span><small><b>${full}/${who.length}</b> đã xong</small></div>
+      <details><summary>Xem từng học sinh <span class="lo" lang="lo">· ເບິ່ງນັກຮຽນ</span></summary>
+        <ul class="asg-who">${who.map(({ u, d }) => `<li><a href="#/hs/${esc(u.uid)}">${avatar(u, 30)}<span>${esc(personName(u))}</span>
+          <em class="${d === ls.length ? "ok" : d ? "mid" : ""}">${d === ls.length ? `${I.check} Xong` : `${d}/${ls.length}`}</em></a></li>`).join("") || `<li class="empty">Chưa có học sinh.</li>`}</ul>
+      </details>
+      ${mine ? `<button type="button" class="btn sm danger" data-asg-del="${esc(a.id)}">Xoá bài đã giao</button>` : ""}
+    </li>`;
+  }
+  async function renderAssign() {
+    app.innerHTML = `${staffTop(`Giao bài <span class="lo" lang="lo">ມອບໝາຍບົດ</span>`, "#/giao-vien")}<main class="page dash"><p class="loading">Đang tải…</p></main>`;
+    try { await loadRoster(false); }
+    catch (e) { $(".dash").innerHTML = `<p class="err">Không tải được dữ liệu (${esc(e.code || e.message)}).</p>`; return; }
+    if (!location.hash.startsWith("#/giao-bai")) return;
+    const studs = roster.filter((u) => u.role === "student" && u.status === "active").sort((a, b) => personName(a).localeCompare(personName(b), "vi"));
+    const today = new Date(); today.setMinutes(today.getMinutes() - today.getTimezoneOffset());
+    $(".dash").innerHTML = `<form id="asgForm" class="asg-form" novalidate>
+      <section class="card-sec"><h2><span class="step">1</span> Chọn bài <span class="lo" lang="lo">ເລືອກບົດ</span></h2>
+        ${DATA.map((ai) => `<details class="pick-ai" style="--c:${AI_COLOR[ai.n]}">
+          <summary><span class="pick-dot">${ai.n}</span><span class="pick-t"><b>Ải ${ai.n}: ${esc(ai.title)}</b><em data-cnt="${ai.n}"></em></span></summary>
+          <label class="pick-l all"><input type="checkbox" data-all="${ai.n}"><span>Chọn cả 10 bài</span></label>
+          ${ai.lessons.map((l) => `<label class="pick-l"><input type="checkbox" name="l" value="${l.id}" data-ai="${ai.n}"><span>Bài ${l.n}. ${esc(l.title)}</span></label>`).join("")}
+        </details>`).join("")}
+      </section>
+      <section class="card-sec"><h2><span class="step">2</span> Giao cho <span class="lo" lang="lo">ມອບໃຫ້</span></h2>
+        <label class="pick-l"><input type="radio" name="to" value="all" checked><span>Tất cả học sinh (${studs.length})</span></label>
+        <label class="pick-l"><input type="radio" name="to" value="some"><span>Chọn từng học sinh</span></label>
+        <div id="pickStu" class="pick-stu" hidden>${studs.map((u) => `<label class="pick-l"><input type="checkbox" name="s" value="${esc(u.uid)}">${avatar(u, 28)}<span>${esc(personName(u))}</span></label>`).join("") || `<p class="empty">Chưa có học sinh.</p>`}</div>
+      </section>
+      <section class="card-sec"><h2><span class="step">3</span> Hạn & lời nhắn <small>(không bắt buộc)</small></h2>
+        <label class="fld"><span>Hạn làm <span class="lo" lang="lo">· ກຳນົດສົ່ງ</span></span><input type="date" id="han" min="${today.toISOString().slice(0, 10)}"></label>
+        <label class="fld"><span>Lời nhắn <span class="lo" lang="lo">· ຂໍ້ຄວາມ</span></span><textarea id="asgMsg" rows="2" maxlength="200" placeholder="Ví dụ: Các em làm xong trước thứ Sáu nhé!"></textarea></label>
+      </section>
+      <p class="err" id="asgErr" hidden></p>
+      <div class="asg-submit"><button class="btn primary" id="asgGo" type="submit">Giao bài</button></div>
+    </form>`;
+  }
+  function paintAssignForm(changed) {
+    const f = $("#asgForm"); if (!f) return;
+    if (changed && changed.dataset.all) $$(`input[name=l][data-ai="${changed.dataset.all}"]`).forEach((c) => { c.checked = changed.checked; });
+    DATA.forEach((ai) => {
+      const n = $$(`input[name=l][data-ai="${ai.n}"]:checked`).length;
+      $(`[data-cnt="${ai.n}"]`).textContent = n ? `Đã chọn ${n}` : "";
+      $(`[data-all="${ai.n}"]`).checked = n === ai.lessons.length;
+    });
+    $("#pickStu").hidden = f.querySelector("input[name=to]:checked").value !== "some";
+    const n = $$("input[name=l]:checked").length;
+    $("#asgGo").textContent = n ? `Giao ${n} bài ▶` : "Giao bài";
+  }
+  function submitAssign() {
+    const err = $("#asgErr"), b = $("#asgGo");
+    const fail = (m) => { err.textContent = m; err.hidden = false; err.scrollIntoView({ block: "center", behavior: "smooth" }); };
+    const lessons = $$("input[name=l]:checked").map((c) => c.value);
+    const toAll = $("#asgForm input[name=to]:checked").value === "all";
+    const to = toAll ? [] : $$("input[name=s]:checked").map((c) => c.value);
+    if (!lessons.length) return fail("Hãy chọn ít nhất 1 bài. · ກະລຸນາເລືອກຢ່າງໜ້ອຍ 1 ບົດ.");
+    if (!toAll && !to.length) return fail("Hãy chọn ít nhất 1 học sinh. · ກະລຸນາເລືອກນັກຮຽນ.");
+    const hv = $("#han").value;
+    const data = { lessons, toAll, to, han: hv ? new Date(`${hv}T23:59:59`).getTime() : null,
+      loiNhan: $("#asgMsg").value.replace(/\s+/g, " ").trim().slice(0, 200), byName: AUTH.admin ? "Quản trị viên" : personName(AUTH.profile) };
+    err.hidden = true; b.disabled = true;
+    window.VLCloud.addAssignment(data)
+      .then(() => { toast("Đã giao bài! · ມອບໝາຍແລ້ວ"); teacherTab = "bt"; go("#/giao-vien"); })
+      .catch((e) => { fail(`Chưa giao được (${e.code || e.message}).`); b.disabled = false; });
+  }
+
+  /* học sinh: bài được giao */
+  let ASG = null, asgUid = null, asgAt = 0;
+  const isAssigned = (id) => !!ASG && ASG.some((a) => (a.lessons || []).includes(id));
+  function loadAsg() {
+    asgAt = Date.now();
+    window.VLCloud.assignments(false)
+      .then((l) => { ASG = l; if (!quiz && (location.hash === "" || location.hash === "#/")) renderHome(); })
+      .catch((e) => console.warn("VietLao: chưa tải được bài được giao", e));
+  }
+  function asgCard() {
+    if (role() !== "student" || !ASG) return "";
+    const items = ASG.map((a) => ({ a, ls: asgLessons(a) })).filter((x) => x.ls.length);
+    if (!items.length) return "";
+    const todo = items.filter((x) => !x.ls.every(passed)), nDone = items.length - todo.length;
+    if (!todo.length) return `<section class="asg-card all-done"><span aria-hidden="true">🎉</span><div><b>Em đã làm xong ${nDone} bài tập được giao!</b><span class="lo" lang="lo">ເຮັດບົດທີ່ໄດ້ຮັບມອບໝາຍຄົບແລ້ວ</span></div></section>`;
+    return `<section class="asg-card">
+      <h2><span aria-hidden="true">📌</span> Bài tập được giao <span class="count">${todo.length}</span><span class="lo" lang="lo">ບົດເຝິກຫັດທີ່ອາຈານມອບໝາຍ</span></h2>
+      ${todo.slice(0, 3).map(({ a, ls }) => {
+        const nd = ls.filter(passed).length, rest = ls.filter((l) => !passed(l));
+        return `<div class="asg">
+          <div class="asg-head"><b>${esc(a.byName || "Giáo viên")}</b><span class="asg-due ${isLate(a) ? "late" : ""}">${a.han ? `${isLate(a) ? "Quá hạn" : "Hạn"} ${fmtDay(a.han)}` : "Không hạn"}</span></div>
+          ${a.loiNhan ? `<p class="asg-msg">“${esc(a.loiNhan)}”</p>` : ""}
+          <ul class="asg-ls">${rest.slice(0, 4).map((l) => `<li><a href="#/bai/${l.id}" style="--c:${AI_COLOR[l.ai.n]}"><span class="pick-dot">${l.ai.n}</span><span><b>${esc(l.title)}</b><small>Ải ${l.ai.n} · Bài ${l.n}${l.ai.pass ? ` · cần ${l.ai.pass}%` : ""}</small></span><i aria-hidden="true">▶</i></a></li>`).join("")}</ul>
+          ${rest.length > 4 ? `<p class="asg-more">+ ${rest.length - 4} bài nữa</p>` : ""}
+          <div class="asg-prog"><span class="bar"><i style="width:${(nd / ls.length) * 100}%"></i></span><small>${nd}/${ls.length} bài</small></div>
+        </div>`;
+      }).join("")}
+      ${todo.length > 3 ? `<p class="asg-more">+ ${todo.length - 3} bài tập khác</p>` : ""}
+      ${nDone ? `<p class="asg-more">${I.check} Đã xong ${nDone} bài tập</p>` : ""}
+    </section>`;
   }
 
   async function renderStudentDetail(id) {
@@ -735,6 +870,7 @@
       <h3>${r === "admin" ? "Bạn là quản trị viên" : "Bạn là giáo viên"} <span class="lo" lang="lo">${r === "admin" ? "ຜູ້ດູແລລະບົບ" : "ອາຈານ"}</span></h3>
       <div class="staff-links">
         <a class="btn primary" href="#/giao-vien">${bi("Bảng giáo viên", "ເບິ່ງຜົນນັກຮຽນ")}</a>
+        <a class="btn" href="#/giao-bai">${bi("📌 Giao bài cho học sinh", "ມອບໝາຍບົດ")}</a>
         ${r === "admin" ? `<a class="btn" href="#/quan-tri">${bi("Quản trị tài khoản", "ຈັດການບັນຊີ")}</a>` : ""}
       </div>
       <p class="note">Bạn có thể chơi thử các ải; kết quả của giáo viên không được tính vào bảng điểm.</p>
@@ -802,6 +938,7 @@
         <div class="player-prog"><span class="bar"><i style="width:${Math.max(pctAll, 2)}%"></i></span><span>${pctAll}%</span></div>
       </section>
       ${next}
+      ${asgCard()}
       ${staffCard()}
       ${diagCard()}
       <section class="map-sec">
@@ -835,11 +972,11 @@
       ${!open ? `<p class="level-note" style="color:var(--red)">${I.lock.replace("<svg", '<svg width="16" height="16" style="vertical-align:-2px"')} Qua hết 10 bài của ải ${ai.n - 1} để mở ải này. <span class="lo" lang="lo">ຜ່ານດ່ານກ່ອນໜ້າກ່ອນ ຈຶ່ງຈະເປີດໄດ້.</span></p>` : ""}
       <ol class="lessons">
         ${ai.lessons.map((l) => {
-          const b = best(l), p = passed(l);
+          const b = best(l), p = passed(l), can = open || isAssigned(l.id);
           const inner = `<span class="num">${l.n}</span>
             <span class="body"><span class="t">${esc(l.title)}</span><br><span class="s">${l.qs.length} câu</span></span>
-            <span class="score">${b ? `${stars(b.stars)}<br>${b.pct}%` : open ? "Chưa làm" : ""}</span>`;
-          return `<li>${open ? `<a class="lesson ${p ? "passed" : ""}" href="#/bai/${l.id}">${inner}</a>` : `<div class="lesson" aria-disabled="true" style="opacity:.55">${inner}</div>`}</li>`;
+            <span class="score">${b ? `${stars(b.stars)}<br>${b.pct}%` : can ? (open ? "Chưa làm" : "📌 Được giao") : ""}</span>`;
+          return `<li>${can ? `<a class="lesson ${p ? "passed" : ""}" href="#/bai/${l.id}">${inner}</a>` : `<div class="lesson" aria-disabled="true" style="opacity:.55">${inner}</div>`}</li>`;
         }).join("")}
       </ol>`;
   }
@@ -1227,7 +1364,7 @@
     }
     if (t.id === "signOut") {
       if (!confirm("Đăng xuất khỏi tài khoản này?\nອອກຈາກລະບົບບໍ?")) return;
-      window.VLCloud.signOut().then(() => { S = { best: {} }; save(); roster = null; go("#/"); });
+      window.VLCloud.signOut().then(() => { S = { best: {} }; save(); roster = null; asgList = null; ASG = null; asgUid = null; asgAt = 0; teacherTab = "hs"; go("#/"); });
       return;
     }
     if (t.id === "recheck") { t.disabled = true; window.VLCloud.refresh().finally(() => { t.disabled = false; if (role() === "pending") toast(bi("Vẫn đang chờ duyệt.", "ຍັງລໍຖ້າຢູ່.")); }); return; }
@@ -1239,6 +1376,15 @@
       return;
     }
     if (t.dataset.ava) { pick.avatar = t.dataset.ava; $$(".ava-pick").forEach((c) => c.setAttribute("aria-checked", c === t)); return; }
+    if (t.dataset.ttab) { teacherTab = t.dataset.ttab; paintTeacher(); return; }
+    if (t.dataset.asgDel) {
+      if (!confirm("Xoá bài đã giao này? Học sinh sẽ không thấy nữa.\n(Kết quả học sinh đã làm vẫn được giữ.)")) return;
+      t.disabled = true;
+      window.VLCloud.deleteAssignment(t.dataset.asgDel)
+        .then(() => { asgList = asgList.filter((a) => a.id !== t.dataset.asgDel); toast("Đã xoá. · ລຶບແລ້ວ"); paintTeacher(); })
+        .catch((e2) => { toast(`Không xoá được (${esc(e2.code || e2.message)})`); t.disabled = false; });
+      return;
+    }
     if (t.dataset.tab) { adminTab = t.dataset.tab; paintAdmin(); return; }
     if (t.dataset.act && t.dataset.uid) { adminDo(t.dataset.act, t.dataset.uid); return; }
     if (t.id === "csvScores" || t.id === "csvErrors") {
@@ -1263,6 +1409,12 @@
     if (authMode === "up" && pw !== $("#pw2").value) return fail("Hai mật khẩu chưa giống nhau. · ລະຫັດທັງສອງບໍ່ຄືກັນ.");
     b.disabled = true;
     (authMode === "up" ? window.VLCloud.emailSignUp(em, pw) : window.VLCloud.emailSignIn(em, pw)).catch((e2) => fail(authMsg(e2)));
+  });
+
+  app.addEventListener("submit", (e) => {
+    if (e.target.id !== "asgForm") return;
+    e.preventDefault();
+    submitAssign();
   });
 
   app.addEventListener("submit", (e) => {
@@ -1302,6 +1454,7 @@
 
   app.addEventListener("change", (e) => {
     if (e.target.id === "rsort") { rosterSort = e.target.value; paintRoster(); return; }
+    if (e.target.closest("#asgForm")) { paintAssignForm(e.target); return; }
     if (e.target.id === "teacher") { S.teacher = e.target.checked; save(); toast(S.teacher ? "Đã mở tất cả các ải. · ເປີດທຸກດ່ານແລ້ວ" : "Đã khoá lại theo tiến độ. · ລັອກຄືນແລ້ວ"); }
   });
 
@@ -1384,6 +1537,7 @@
     AUTH = st || { user: null };
     if (AUTH.user) {
       if (S.uid !== AUTH.user.uid) S = { best: {}, uid: AUTH.user.uid };
+      if (asgUid !== AUTH.user.uid) { asgUid = AUTH.user.uid; ASG = null; asgAt = 0; }
       const cb = (AUTH.profile && AUTH.profile.best) || {};
       Object.entries(cb).forEach(([id, b]) => { if (LESSONS[id] && (!S.best[id] || b.pct > S.best[id].pct)) S.best[id] = b; });
       const ahead = Object.keys(S.best).some((id) => !cb[id] || S.best[id].pct > cb[id].pct);

@@ -3,7 +3,7 @@
    users/{uid}/results/{id}  từng lần làm bài + câu sai
    admins/{email}            email nào có tài liệu ở đây là quản trị viên (tạo trong Firebase console)
    Kết quả bài làm được giữ trong máy khi mất mạng và gửi lại sau. */
-import { firebaseConfig } from "./firebase-config.js?v=16";
+import { firebaseConfig } from "./firebase-config.js?v=17";
 
 const SDK = "https://www.gstatic.com/firebasejs/13.4.0/";
 // Tài khoản quản trị (Firebase → Authentication → Users). Mật khẩu do quản trị viên tự đặt, không nằm trong mã.
@@ -128,6 +128,21 @@ const api = {
     const s = await F.getDocs(F.collectionGroup(db, "results"));
     return s.docs.map((d) => ({ id: d.id, uid: d.ref.parent.parent.id, ...plain(d.data()) }));
   },
+  /* bài được giao: assignments/{id} = { by, byName, lessons[], toAll, to[], han, loiNhan, taoLuc } */
+  async assignments(staff) {
+    const col = F.collection(db, "assignments");
+    const snaps = staff ? [await F.getDocs(col)] : await Promise.all([
+      F.getDocs(F.query(col, F.where("toAll", "==", true))),
+      F.getDocs(F.query(col, F.where("to", "array-contains", uid()))),
+    ]);
+    const m = new Map();
+    snaps.forEach((s) => s.docs.forEach((d) => m.set(d.id, { id: d.id, ...plain(d.data()) })));
+    return [...m.values()].sort((a, b) => (b.taoLuc || 0) - (a.taoLuc || 0));
+  },
+  async addAssignment(a) {
+    await F.addDoc(F.collection(db, "assignments"), { ...a, by: auth.currentUser.uid, taoLuc: F.serverTimestamp() });
+  },
+  async deleteAssignment(id) { await F.deleteDoc(F.doc(db, "assignments", id)); },
   /* chỉ quản trị */
   async setUser(id, patch) { await F.updateDoc(F.doc(db, "users", id), patch); },
   async deleteUser(id) {

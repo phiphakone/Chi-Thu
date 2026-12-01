@@ -55,5 +55,14 @@ service cloud.firestore {
     match /{path=**}/results/{rid} {
       allow read: if isStaff();
     }
+
+    // Bài được giao: giáo viên/quản trị tạo; học sinh chỉ đọc bài giao cho cả lớp hoặc cho chính mình
+    match /assignments/{aid} {
+      allow read: if isStaff() || (signedIn() && (resource.data.toAll == true || request.auth.uid in resource.data.to));
+      allow create: if isStaff() && request.resource.data.by == request.auth.uid
+        && request.resource.data.lessons is list && request.resource.data.lessons.size() > 0 && request.resource.data.lessons.size() <= 60
+        && request.resource.data.toAll is bool && request.resource.data.to is list;
+      allow update, delete: if isAdmin() || (isTeacher() && resource.data.by == request.auth.uid);
+    }
   }
 }
