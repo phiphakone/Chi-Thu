@@ -187,6 +187,32 @@
     Object.values(S.best).forEach((b) => { st += b.stars; pts += b.ok * 10; });
     return { st, pts };
   };
+  /* ---------------- điểm danh: chuỗi ngày học liên tiếp ---------------- */
+  const pad2 = (n) => String(n).padStart(2, "0");
+  const dayKey = (d = new Date()) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  const dayNum = (k) => { const [y, m, d] = String(k).split("-").map(Number); return Math.round(Date.UTC(y, m - 1, d) / 864e5); };
+  const numKey = (n) => new Date(n * 864e5).toISOString().slice(0, 10);
+  const isDay = (k) => typeof k === "string" && /^\d{4}-\d\d-\d\d$/.test(k);
+  function streakOf(days) {
+    const nums = [...new Set((days || []).filter(isDay).map(dayNum))].sort((a, b) => a - b), set = new Set(nums);
+    let max = 0, run = 0;
+    nums.forEach((n, i) => { run = i && n === nums[i - 1] + 1 ? run + 1 : 1; max = Math.max(max, run); });
+    const today = dayNum(dayKey());
+    let cur = 0;
+    for (let d = set.has(today) ? today : today - 1; set.has(d); d--) cur++;
+    return { cur, max, total: nums.length, today: set.has(today), set, todayNum: today, last: nums.length ? numKey(nums[nums.length - 1]) : "" };
+  }
+  const daysIn = (days, n) => { const t = dayNum(dayKey()); return (days || []).filter((k) => isDay(k) && t - dayNum(k) < n).length; };
+  // ghi ngày hôm nay (học sinh); trả về true nếu là lần đầu trong ngày
+  function markDay() {
+    S.days = S.days || [];
+    const k = dayKey();
+    if (S.days.includes(k)) return false;
+    S.days = S.days.concat([k]).sort().slice(-400);
+    save();
+    return true;
+  }
+
   /* ---------------- tài khoản (cloud.js gửi sự kiện "vl-auth") ---------------- */
   let AUTH; // undefined = đang tải; { user, admin, profile }
   function role() {
@@ -203,7 +229,9 @@
   const cloud = (fn, ...args) => { const c = window.VLCloud; if (c && role() === "student") c[fn](...args); };
   function summary() {
     const t = totals();
-    return { tongSao: t.st, tongDiem: t.pts, soBaiDaLam: Object.keys(S.best).length, soAiDaQua: DATA.filter(levelDone).length, best: S.best };
+    const d = streakOf(S.days);
+    return { tongSao: t.st, tongDiem: t.pts, soBaiDaLam: Object.keys(S.best).length, soAiDaQua: DATA.filter(levelDone).length, best: S.best,
+      diemDanh: (S.days || []).slice(-400), soNgay: d.total, chuoi: d.cur, chuoiMax: d.max, ngayDiemDanh: d.last };
   }
 
   function nextLesson() {
@@ -613,7 +641,9 @@
     const el = $(".dash"); if (!el || !roster) return;
     const list = roster.filter((u) => u.role === "student");
     const ttab = (k, label, n) => `<button type="button" role="tab" aria-selected="${teacherTab === k}" data-ttab="${k}">${label}<span class="count">${n}</span></button>`;
-    const tabs = `<div class="tabs two" role="tablist">${ttab("hs", "Học sinh", list.length)}${ttab("bt", "Bài đã giao", (asgList || []).length)}</div>`;
+    const todayN = list.filter((u) => streakOf(u.diemDanh).today).length;
+    const tabs = `<div class="tabs" role="tablist">${ttab("hs", "Học sinh", list.length)}${ttab("bt", "Bài giao", (asgList || []).length)}${ttab("cc", "Chuyên cần", todayN)}</div>`;
+    if (teacherTab === "cc") { el.innerHTML = tabs + attendView(list); return; }
     if (teacherTab === "bt") {
       const studs = list.filter((u) => u.status !== "blocked");
       el.innerHTML = `${tabs}
@@ -635,6 +665,7 @@
         <select id="rsort" aria-label="Sắp xếp">
           <option value="recent" ${rosterSort === "recent" ? "selected" : ""}>Mới hoạt động</option>
           <option value="stars" ${rosterSort === "stars" ? "selected" : ""}>Nhiều sao nhất</option>
+          <option value="days" ${rosterSort === "days" ? "selected" : ""}>Chăm chỉ nhất</option>
           <option value="name" ${rosterSort === "name" ? "selected" : ""}>Theo tên</option>
         </select>
       </div>
@@ -650,16 +681,58 @@
     const q = rosterQ.toLowerCase();
     let list = roster.filter((u) => u.role === "student" && (!q || `${personName(u)} ${u.email}`.toLowerCase().includes(q)));
     list.sort(rosterSort === "stars" ? (a, b) => (b.tongSao || 0) - (a.tongSao || 0)
+      : rosterSort === "days" ? (a, b) => streakOf(b.diemDanh).total - streakOf(a.diemDanh).total
       : rosterSort === "name" ? (a, b) => personName(a).localeCompare(personName(b), "vi")
       : (a, b) => (b.capNhat || 0) - (a.capNhat || 0));
     el.innerHTML = list.length ? list.map((u) => `<li><a class="person" href="#/hs/${esc(u.uid)}">
         ${avatar(u)}
         <span class="pinfo"><b>${esc(personName(u))}</b><small>${esc(u.email)}</small>
           <span class="bar"><i style="width:${Math.round(((u.soBaiDaLam || 0) / 60) * 100)}%"></i></span>
-          <small>Qua ${u.soAiDaQua || 0}/6 ải · ${u.soBaiDaLam || 0}/60 bài · ${fmtTime(u.capNhat)}</small></span>
+          <small>Qua ${u.soAiDaQua || 0}/6 ải · ${u.soBaiDaLam || 0}/60 bài · ${fmtTime(u.capNhat)}</small>
+          ${(() => { const d = streakOf(u.diemDanh); return d.total ? `<small class="pstreak">🔥 Chuỗi ${d.cur} ngày · ${d.total} ngày đã học${d.today ? " · hôm nay ✓" : ""}</small>` : ""; })()}</span>
         <span class="pstars">${I.star}${u.tongSao || 0}</span>
         ${u.status === "blocked" ? `<span class="tag bad">Khoá</span>` : ""}
       </a></li>`).join("") : `<li class="empty">Chưa có học sinh nào. <span class="lo" lang="lo">ຍັງບໍ່ມີນັກຮຽນ.</span></li>`;
+  }
+
+  /* ---- chuyên cần (điểm danh) ---- */
+  let ccRange = 30;
+  const CC_RANGES = [[7, "7 ngày qua"], [30, "30 ngày qua"], [90, "90 ngày qua"], [0, "Từ đầu"]];
+  const ccDays = (u) => (ccRange ? daysIn(u.diemDanh, ccRange) : streakOf(u.diemDanh).total);
+  function attendView(list) {
+    const rows = list.filter((u) => u.status !== "blocked").map((u) => ({ u, d: streakOf(u.diemDanh), n: ccDays(u) }))
+      .sort((a, b) => b.n - a.n || b.d.cur - a.d.cur || b.d.max - a.d.max || personName(a.u).localeCompare(personName(b.u), "vi"));
+    const today = rows.filter((r) => r.d.today).length, streak3 = rows.filter((r) => r.d.cur >= 3).length;
+    let rank = 0, prevN = null;
+    const medal = (k) => ["🥇", "🥈", "🥉"][k - 1] || k;
+    return `<section class="kpis">
+        <div><b>${today}<small>/${rows.length}</small></b><span>điểm danh hôm nay</span></div>
+        <div><b>${streak3}</b><span>chuỗi từ 3 ngày</span></div>
+        <div><b>${rows.length ? Math.max(...rows.map((r) => r.d.max)) : 0}</b><span>kỷ lục cao nhất</span></div>
+      </section>
+      <div class="toolbar cc-bar"><label for="ccRange">Xếp hạng theo số ngày học</label>
+        <select id="ccRange">${CC_RANGES.map(([v, t]) => `<option value="${v}" ${ccRange === v ? "selected" : ""}>${t}</option>`).join("")}</select></div>
+      <ol class="cc-list">${rows.length ? rows.map((r, i) => {
+        if (r.n !== prevN) { rank = i + 1; prevN = r.n; }
+        return `<li><a class="cc-row" href="#/hs/${esc(r.u.uid)}">
+          <span class="cc-rank ${r.n && rank <= 3 ? "top" : ""}">${r.n ? medal(rank) : "–"}</span>
+          ${avatar(r.u)}
+          <span class="cc-info"><b>${esc(personName(r.u))}</b>
+            <small>🔥 Chuỗi ${r.d.cur} · Kỷ lục ${r.d.max}${r.d.today ? ` · <em>hôm nay ✓</em>` : ""}</small>
+            <ol class="week mini">${weekStrip(r.d, 2)}</ol></span>
+          <span class="cc-n"><b>${r.n}</b><small>ngày</small></span>
+        </a></li>`;
+      }).join("") : `<li class="empty">Chưa có học sinh nào.</li>`}</ol>
+      <p class="note">Học sinh được điểm danh khi bấm “Điểm danh hôm nay”, làm xong một bài hoặc nộp bài tập. Chuỗi bị ngắt nếu bỏ một ngày.</p>
+      <div class="exports"><button type="button" class="btn" id="csvAttend">${bi("Tải bảng chuyên cần (Excel)", "ດາວໂຫຼດການເຂົ້າຮຽນ")}</button></div>`;
+  }
+  async function exportAttendance() {
+    const list = (await loadRoster(true)).filter((u) => u.role === "student");
+    const rows = [["Họ tên", "Email", "Ngày học (7 ngày qua)", "Ngày học (30 ngày qua)", "Tổng số ngày", "Chuỗi hiện tại", "Kỷ lục chuỗi", "Lần cuối", "Các ngày đã học"]];
+    list.map((u) => ({ u, d: streakOf(u.diemDanh) })).sort((a, b) => b.d.total - a.d.total).forEach(({ u, d }) =>
+      rows.push([personName(u), u.email, daysIn(u.diemDanh, 7), daysIn(u.diemDanh, 30), d.total, d.cur, d.max,
+        d.last ? d.last.split("-").reverse().join("/") : "", (u.diemDanh || []).filter(isDay).sort().map((k) => k.split("-").reverse().join("/")).join(", ")]));
+    download("VietLao-chuyen-can.csv", rows);
   }
 
   /* ---- giao bài ---- */
@@ -945,6 +1018,7 @@
     window.VLCloud.submitHw(aid, data)
       .then(() => {
         MYSUB[aid] = { ...data, nopLuc: Date.now() }; hwRedo = false;
+        if (markDay()) cloud("summary", summary());
         toast(bi("Đã nộp bài!", "ສົ່ງແລ້ວ!")); confetti(40, 50, 40); renderHomework(aid);
       })
       .catch((e) => { err.textContent = `Chưa nộp được (${e.code || e.message}). Hãy kiểm tra mạng rồi thử lại.`; err.hidden = false; b.disabled = false; });
@@ -1194,6 +1268,9 @@
         <div><b>${u.soBaiDaLam || 0}</b><span>bài đã làm</span></div>
         <div><b>${u.tongSao || 0}</b><span>sao</span></div>
       </section>
+      ${(() => { const d = streakOf(u.diemDanh); return `<section class="card-sec"><h2>Điểm danh · chuyên cần</h2>
+        <p class="cc-sum">🔥 Chuỗi hiện tại <b>${d.cur}</b> ngày · Kỷ lục <b>${d.max}</b> · Tổng <b>${d.total}</b> ngày${d.last ? ` · lần cuối ${d.last.split("-").reverse().join("/")}` : ""}</p>
+        <ol class="week cal">${WD.map((w) => `<li class="hd"><span>${w}</span></li>`).join("")}${weekStrip(d, 5)}</ol></section>`; })()}
       <section class="card-sec"><h2>Tiến độ 60 bài</h2><div class="dots">${dots(u)}</div>
         <p class="legend"><b class="ok"></b>Đạt <b class="low"></b>Chưa đạt <b></b>Chưa làm</p></section>
       ${topWrong.length ? `<section class="card-sec"><h2>Dạng bài hay sai</h2><ul class="wrongtypes">${topWrong.map(([k, n]) => `<li><span>${esc(k)}</span><b>${n} câu</b></li>`).join("")}</ul></section>` : ""}
@@ -1298,6 +1375,37 @@
     </section>`;
   }
 
+  // thẻ điểm danh trên trang chủ (chỉ học sinh)
+  const WD = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
+  function weekStrip(st, weeks = 1) {
+    const t = st.todayNum, mon = t - ((new Date().getDay() + 6) % 7) - (weeks - 1) * 7;
+    let h = "";
+    for (let d = mon; d < mon + weeks * 7; d++) {
+      const cls = [st.set.has(d) ? "on" : "", d === t ? "now" : "", d > t ? "fut" : ""].join(" ").trim();
+      const lb = weeks === 1 ? WD[d - mon] : numKey(d).slice(8).replace(/^0/, "");
+      h += `<li class="${cls}" title="${numKey(d).split("-").reverse().join("/")}"><span>${lb}</span><i>${st.set.has(d) ? "🔥" : ""}</i></li>`;
+    }
+    return h;
+  }
+  function streakCard() {
+    if (role() !== "student") return "";
+    const st = streakOf(S.days);
+    const msg = st.today ? `Đã điểm danh hôm nay! Hẹn gặp lại ngày mai. <span class="lo" lang="lo">ລົງຊື່ມື້ນີ້ແລ້ວ!</span>`
+      : st.cur ? `Điểm danh hôm nay để giữ chuỗi! <span class="lo" lang="lo">ລົງຊື່ມື້ນີ້ ເພື່ອຮັກສາສະຖິຕິ!</span>`
+      : `Học mỗi ngày để tạo chuỗi. <span class="lo" lang="lo">ຮຽນທຸກມື້ ເພື່ອສ້າງສະຖິຕິ.</span>`;
+    return `<section class="streak-card ${st.today ? "done" : ""}">
+      <div class="streak-top">
+        <span class="flame ${st.cur ? "" : "off"}" aria-hidden="true">🔥</span>
+        <div class="streak-txt"><b>${st.cur} ngày liên tiếp</b><span class="lo" lang="lo">ຕິດຕໍ່ກັນ ${st.cur} ມື້</span>
+          <small>Kỷ lục ${st.max} ngày · Tổng ${st.total} ngày đã học</small></div>
+      </div>
+      <ol class="week">${weekStrip(st)}</ol>
+      <p class="streak-msg">${msg}</p>
+      ${st.today ? "" : `<button type="button" class="btn primary" id="checkIn"><span>✋ Điểm danh hôm nay</span><span class="lo" lang="lo">ລົງຊື່ມື້ນີ້</span></button>`}
+      <p class="streak-note">Làm xong một bài hoặc nộp bài tập cũng được tính điểm danh.</p>
+    </section>`;
+  }
+
   // màu riêng cho từng ải trên bản đồ
   const AI_COLOR = { 1: "#7C5CD6", 2: "#38A3E8", 3: "#22A06B", 4: "#F08A24", 5: "#E5527A", 6: "#E0A800" };
   const MAP_X = [26, 72, 30, 70, 28, 66]; // vị trí ngang (%) của 6 trạm, đường đi uốn lượn
@@ -1358,6 +1466,7 @@
         </div>
         <div class="player-prog"><span class="bar"><i style="width:${Math.max(pctAll, 2)}%"></i></span><span>${pctAll}%</span></div>
       </section>
+      ${streakCard()}
       ${next}
       ${asgCard()}
       ${staffCard()}
@@ -1610,6 +1719,7 @@
         dapAn: txt(r.q.t === "match" ? r.q.pairs.map((x) => x.join(" → ")).join("; ") : r.q.a), traLoi: txt(r.given),
       })),
     });
+    if (role() === "student") markDay();
     cloud("summary", summary());
     lastResult = { l, ok, n, pct, stc, results, improved: !prev || pct > prev.pct, unlocked: !wasDone && levelDone(l.ai) && l.ai.n < 6 };
     quiz = null;
@@ -1826,6 +1936,18 @@
     }
     if (t.dataset.tab) { adminTab = t.dataset.tab; paintAdmin(); return; }
     if (t.dataset.act && t.dataset.uid) { adminDo(t.dataset.act, t.dataset.uid); return; }
+    if (t.id === "checkIn") {
+      if (markDay()) { cloud("summary", summary()); confetti(40, 30, 40); }
+      const st = streakOf(S.days);
+      toast(`🔥 Điểm danh thành công! Chuỗi ${st.cur} ngày. <span class="lo" lang="lo">ລົງຊື່ສຳເລັດ!</span>`);
+      renderHome();
+      return;
+    }
+    if (t.id === "csvAttend") {
+      t.disabled = true;
+      exportAttendance().catch((e2) => toast(`Không tải được (${esc(e2.code || e2.message)})`)).finally(() => { t.disabled = false; });
+      return;
+    }
     if (t.id === "csvScores" || t.id === "csvErrors") {
       t.disabled = true;
       (t.id === "csvScores" ? exportScores() : exportErrors()).catch((e2) => toast(`Không tải được (${esc(e2.code || e2.message)})`)).finally(() => { t.disabled = false; });
@@ -1900,6 +2022,7 @@
 
   app.addEventListener("change", (e) => {
     if (e.target.id === "rsort") { rosterSort = e.target.value; paintRoster(); return; }
+    if (e.target.id === "ccRange") { ccRange = +e.target.value; paintTeacher(); return; }
     if (e.target.closest("#asgForm")) { paintAssignForm(e.target); return; }
     if (e.target.dataset.ef === "ai" || e.target.dataset.ef === "lv") { edInput(e.target); return; }
     if (e.target.id === "teacher") { S.teacher = e.target.checked; save(); toast(S.teacher ? "Đã mở tất cả các ải. · ເປີດທຸກດ່ານແລ້ວ" : "Đã khoá lại theo tiến độ. · ລັອກຄືນແລ້ວ"); }
@@ -1987,7 +2110,9 @@
       if (asgUid !== AUTH.user.uid) { asgUid = AUTH.user.uid; ASG = null; asgAt = 0; }
       const cb = (AUTH.profile && AUTH.profile.best) || {};
       Object.entries(cb).forEach(([id, b]) => { if (LESSONS[id] && (!S.best[id] || b.pct > S.best[id].pct)) S.best[id] = b; });
-      const ahead = Object.keys(S.best).some((id) => !cb[id] || S.best[id].pct > cb[id].pct);
+      const cd = ((AUTH.profile && AUTH.profile.diemDanh) || []).filter(isDay);
+      S.days = [...new Set((S.days || []).concat(cd))].sort().slice(-400);
+      const ahead = Object.keys(S.best).some((id) => !cb[id] || S.best[id].pct > cb[id].pct) || S.days.some((k) => !cd.includes(k));
       save();
       if (ahead && !AUTH.offline) cloud("summary", summary());
     }

@@ -944,3 +944,54 @@ button.hw-opt:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--lin
 .ed-body, .ed-body .fld { grid-template-columns: minmax(0, 1fr); min-width: 0; }
 .ed-pair input[type=text] { flex: 1 1 0; }
 .ed-pair .qb-del { flex: none; }
+
+/* ================= ĐIỂM DANH / CHUỖI NGÀY ================= */
+.streak-card { margin: 0 16px 14px; padding: 14px 14px 12px; border-radius: 22px; background: linear-gradient(160deg, #FFF4E0, #FFE3C2); border: 2px solid #F5B66A; box-shadow: 0 4px 0 #E9A24E; display: grid; gap: 10px; position: relative; z-index: 1; }
+.streak-card.done { background: linear-gradient(160deg, #FFF8EC, #FFEBD3); }
+.streak-top { display: flex; gap: 12px; align-items: center; }
+.streak-top .flame { font-size: 40px; line-height: 1; animation: flick 1.6s ease-in-out infinite; transform-origin: 50% 90%; }
+.streak-top .flame.off { filter: grayscale(1); opacity: .45; animation: none; }
+@keyframes flick { 0%, 100% { transform: scale(1) rotate(-2deg); } 50% { transform: scale(1.08) rotate(3deg); } }
+.streak-txt { display: grid; min-width: 0; }
+.streak-txt b { font-size: 20px; color: #B4530A; line-height: 1.2; }
+.streak-txt .lo { font-size: 13px; color: #B4530A; }
+.streak-txt small { font-size: 12.5px; color: #8A5A2B; margin-top: 2px; }
+.week { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.week li { display: grid; justify-items: center; gap: 2px; }
+.week li span { font-size: 11px; font-weight: 700; color: #8A5A2B; }
+.week li i { width: 100%; max-width: 38px; aspect-ratio: 1; display: grid; place-items: center; border-radius: 12px; background: rgba(255,255,255,.7); border: 1.5px dashed #E9B57A; font-style: normal; font-size: 18px; }
+.week li.on i { background: #FFB547; border: 1.5px solid #E58A12; }
+.week li.now i { outline: 2.5px solid #B4530A; outline-offset: 1px; }
+.week li.fut i { opacity: .45; }
+.streak-msg { margin: 0; font-size: 14px; font-weight: 600; color: #7A3E06; }
+.streak-msg .lo { display: block; font-weight: 400; font-size: 13px; }
+.streak-note { margin: 0; font-size: 12px; color: #8A5A2B; }
+#checkIn { width: 100%; }
+@media (min-width: 700px) { .app.scenic .streak-card { max-width: 640px; margin-left: auto; margin-right: auto; } }
+
+.pinfo .pstreak { color: #B4530A; font-weight: 600; }
+.cc-bar { align-items: center; }
+.cc-bar label { flex: 1; font-size: 13.5px; font-weight: 600; color: var(--muted); }
+.cc-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
+.cc-row { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 16px; background: var(--white); border: 1.5px solid var(--line); color: inherit; text-decoration: none; min-width: 0; }
+.cc-rank { width: 26px; flex: none; text-align: center; font-weight: 700; color: var(--muted); }
+.cc-rank.top { font-size: 22px; }
+.cc-info { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.cc-info b { font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cc-info small { font-size: 12px; color: #8A5A2B; }
+.cc-info em { font-style: normal; color: var(--green, #22A06B); font-weight: 700; }
+.cc-n { flex: none; display: grid; justify-items: center; }
+.cc-n b { font-size: 22px; color: #B4530A; line-height: 1; }
+.cc-n small { font-size: 11px; color: var(--muted); }
+.week.mini { grid-template-columns: repeat(14, 1fr); gap: 2px; }
+.week.mini li span { display: none; }
+.week.mini li i { border-radius: 4px; font-size: 0; border-width: 1px; aspect-ratio: 1; max-width: 14px; }
+.week.mini li.now i { outline-width: 1.5px; }
+.week.cal { gap: 4px; }
+.week.cal li i { font-size: 14px; border-radius: 9px; }
+.week.cal li.hd span { font-size: 11.5px; color: var(--muted); }
+.week.cal li:not(.hd) span { font-size: 10px; color: var(--muted); font-weight: 600; }
+.cc-sum { margin: 0 0 10px; font-size: 14px; }
+.dash .tabs button { padding: 0 4px; white-space: nowrap; }
+.dash .tabs .count { margin-left: 4px; padding: 1px 6px; }
+.week.cal li i { max-width: 30px; border-radius: 8px; font-size: 12px; }

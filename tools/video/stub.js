@@ -4,10 +4,12 @@
   const now = Date.now(), H = 3600e3;
   const bestUpTo = (aiMax, pct = 100) => Object.fromEntries(L.filter((l) => l.ai <= aiMax).map((l) => [l.id, { pct, ok: 8, n: 8, stars: 3, at: now }]));
   const some = (k, pct) => Object.fromEntries(L.slice(0, k).map((l, i) => [l.id, { pct: i % 4 === 3 ? 55 : pct, ok: 6, n: 8, stars: 2, at: now }]));
+  const dk = (back) => { const d = new Date(now - back * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  const dd = (...b) => b.map(dk).sort();
   const students = [
-    { uid: "s1", role: "student", status: "active", email: "khamla@example.com", ten: "Khamla", ho: "Sisavath", hoTen: "Khamla Sisavath", avatar: "st-tho", tongSao: 41, tongDiem: 1320, soBaiDaLam: 17, soAiDaQua: 1, best: some(17, 88), capNhat: now - 0.4 * H, ngayDangKy: now - 72 * H },
-    { uid: "s2", role: "student", status: "active", email: "noy@example.com", ten: "Noy", ho: "Phommachanh", hoTen: "Noy Phommachanh", avatar: "st-vit", tongSao: 26, tongDiem: 860, soBaiDaLam: 11, soAiDaQua: 1, best: some(11, 80), capNhat: now - 2 * H, ngayDangKy: now - 50 * H },
-    { uid: "s3", role: "student", status: "active", email: "somsack@example.com", ten: "Somsack", ho: "Keola", hoTen: "Somsack Keola", avatar: "st-voi", tongSao: 9, tongDiem: 300, soBaiDaLam: 4, soAiDaQua: 0, best: some(4, 75), capNhat: now - 26 * H, ngayDangKy: now - 30 * H },
+    { uid: "s1", role: "student", status: "active", email: "khamla@example.com", ten: "Khamla", ho: "Sisavath", hoTen: "Khamla Sisavath", avatar: "st-tho", tongSao: 41, tongDiem: 1320, soBaiDaLam: 17, soAiDaQua: 1, best: some(17, 88), diemDanh: dd(0, 1, 2, 3, 4, 5, 7, 8, 10, 11, 12, 15), capNhat: now - 0.4 * H, ngayDangKy: now - 72 * H },
+    { uid: "s2", role: "student", status: "active", email: "noy@example.com", ten: "Noy", ho: "Phommachanh", hoTen: "Noy Phommachanh", avatar: "st-vit", tongSao: 26, tongDiem: 860, soBaiDaLam: 11, soAiDaQua: 1, best: some(11, 80), diemDanh: dd(1, 2, 4, 6, 9, 13), capNhat: now - 2 * H, ngayDangKy: now - 50 * H },
+    { uid: "s3", role: "student", status: "active", email: "somsack@example.com", ten: "Somsack", ho: "Keola", hoTen: "Somsack Keola", avatar: "st-voi", tongSao: 9, tongDiem: 300, soBaiDaLam: 4, soAiDaQua: 0, best: some(4, 75), diemDanh: dd(3, 9), capNhat: now - 26 * H, ngayDangKy: now - 30 * H },
   ];
   const teacher = { uid: "t1", role: "teacher", status: "pending", email: "co.lan@example.com", ten: "Lan", ho: "Nguyễn Thị", hoTen: "Nguyễn Thị Lan", loiNhan: "Giảng viên Khoa Sư phạm, ĐH Hạ Long", ngayDangKy: now - 0.1 * H };
   const results = [
